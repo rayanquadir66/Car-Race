@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Race</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cardo&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: #999999;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      width: 100%;
+      padding-top: 10vh;
+      position: relative;
+    }
+    .screen.active { display: flex; }
+
+    h1 { color: #000000; font-size: 48px; font-weight: normal; text-align: center; }
+    #screen-welcome h1 { margin-bottom: 32vh; }
+    #screen-name h1, #screen-change-name h1 { margin-bottom: 18vh; }
+
+    .blue-btn {
+      background-color: #0000FF;
+      color: #000000;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      font-size: 44px;
+      width: 340px;
+      padding: 6px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .blue-btn:hover { filter: brightness(1.1); }
+    .blue-btn:active { transform: scale(0.97); }
+
+    .back-btn {
+      position: absolute;
+      top: 5vh;
+      left: 3.5vw;
+      background-color: #0000FF;
+      color: #000000;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      font-size: 36px;
+      padding: 12px 48px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .name-input {
+      width: 82%;
+      max-width: 1000px;
+      height: 44px;
+      background-color: #FFFFFF;
+      border: 1px solid #555555;
+      border-radius: 6px;
+      padding: 0 14px;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      font-size: 26px;
+      color: #000000;
+      margin-bottom: 15vh;
+      outline: none;
+    }
+
+    /* Lobby */
+    #screen-lobby { padding: 6vh 5vw; align-items: stretch; }
+    .lobby-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 2.5vh; flex-wrap: wrap; }
+    .lobby-header h1 { font-size: 52px; text-align: left; }
+    .lobby-buttons { display: flex; gap: 20px; flex-wrap: wrap; }
+    .lobby-buttons .blue-btn { width: auto; min-width: 220px; font-size: 36px; padding: 8px 22px; border-radius: 10px; }
+    .host-code-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #111827;
+      color: #facc15;
+      border: 2px solid #0000FF;
+      padding: 10px 18px;
+      margin-bottom: 12px;
+      font-family: Arial, sans-serif;
+      font-size: 18px;
+      font-weight: bold;
+      flex-wrap: wrap;
+    }
+    .host-code-banner.visible { display: flex; }
+    .banner-actions { display: flex; gap: 10px; align-items: center; }
+    .copy-code-btn {
+      background: #0000FF;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .enter-room-btn {
+      background: #f59e0b;
+      color: #111827;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .lobby-status-bar {
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      color: #111827;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #555555;
+      padding: 6px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .online-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #16a34a;
+    }
+    .online-dot.local { background: #d97706; }
+    .refresh-btn {
+      background: #1f2937;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 12px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .lobby-box { flex: 1; width: 100%; background-color: #EFEFEF; border: 1px solid #555555; display: grid; grid-template-columns: 1fr 1fr; overflow-y: auto; }
+    .lobby-column { padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; }
+    .lobby-column:first-child { border-right: 1px solid #777777; }
+    .room-row { display: flex; align-items: center; justify-content: space-between; font-size: 32px; color: #000000; gap: 12px; }
+    .join-btn { background-color: #0000FF; color: #000000; font-family: 'Cardo', 'Times New Roman', serif; font-size: 26px; padding: 2px 20px; border: none; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+    .lobby-empty-hint { font-family: Arial, sans-serif; font-size: 18px; color: #6b7280; padding: 12px 0; }
+
+    /* Join & Error */
+    #screen-join-game, #screen-join-error { justify-content: center; padding-top: 0; }
+    .join-panel, .error-panel { background-color: #444444; width: 62%; max-width: 780px; padding: 36px 40px; display: flex; flex-direction: column; }
+    .join-panel h2, .error-panel h2 { color: #FFFFFF; font-size: 44px; font-weight: normal; margin-bottom: 20px; }
+    .join-panel p, .error-panel p { color: #FFFFFF; font-size: 30px; line-height: 1.3; margin-bottom: 24px; }
+    #join-code-input { width: 100%; height: 58px; background-color: #F2F2F2; border: none; padding: 0 16px; font-family: 'Cardo', serif; font-size: 32px; letter-spacing: 6px; margin-bottom: 24px; }
+    .join-submit-row, .error-actions { display: flex; justify-content: flex-end; }
+    #confirm-join-btn { background-color: #FFFF00; color: #000000; font-family: 'Cardo', serif; font-size: 42px; width: 260px; padding: 8px 20px; border: none; border-radius: 10px; cursor: pointer; }
+    #error-ok-btn { background-color: #000000; color: #FFFFFF; font-family: 'Cardo', serif; font-size: 42px; width: 260px; padding: 8px 20px; border: none; border-radius: 10px; cursor: pointer; }
+
+    /* Server Room */
+    #screen-room { background: linear-gradient(135deg, #2b3235 0%, #3a4448 55%, #2e3538 100%); padding: 0; align-items: stretch; color: #FFFFFF; border-left: 4px solid #1abc9c; }
+    .room-topbar { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 20px 0 0 36px; min-height: 112px; }
+    .room-title-area h1 { color: #FFFFFF; font-family: 'Arial Black', Arial, sans-serif; font-style: italic; font-size: 40px; font-weight: 900; text-align: left; }
+    .room-code-badge { font-family: Arial, sans-serif; font-size: 16px; color: #cbd5e1; margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+    .room-code-badge strong { color: #facc15; letter-spacing: 3px; font-size: 20px; }
+    .room-controls-bar { background-color: #1f2426; display: flex; align-items: center; gap: 22px; padding: 18px 34px 18px 40px; }
+    .players-ready-box { text-align: center; font-family: Arial, sans-serif; min-width: 105px; }
+    .players-ready-count { font-size: 28px; font-weight: bold; }
+    .players-ready-label { font-size: 15px; color: #e5e7eb; }
+    .room-start-btn { background-color: #f59e0b; color: #FFFFFF; font-family: 'Arial Black', Arial, sans-serif; font-style: italic; font-size: 28px; padding: 12px 44px; border: none; clip-path: polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%, 6% 50%); cursor: pointer; }
+    .room-leave-btn { background-color: #090b0c; color: #FFFFFF; font-family: Arial, sans-serif; font-weight: bold; font-size: 22px; padding: 14px 40px; border: none; cursor: pointer; }
+    .room-body { flex: 1; display: flex; gap: 48px; padding: 36px 48px; overflow-y: auto; }
+    .my-player-card { background-color: #6b7275; width: 280px; min-height: 410px; max-height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 20px; flex-shrink: 0; }
+    .my-car-wrapper { cursor: pointer; padding: 10px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; }
+    .my-car-hint { font-family: Arial, sans-serif; font-size: 13px; color: #e5e7eb; margin-top: 8px; }
+    .my-player-name { font-family: Arial, sans-serif; font-size: 28px; font-weight: bold; margin-top: 22px; text-align: center; }
+    .my-laps-badge { font-family: Arial, sans-serif; font-size: 16px; color: #facc15; margin-top: 8px; font-weight: bold; }
+    .other-players-area { flex: 1; }
+    .other-players-grid { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 18px 40px; }
+    .other-player-row { display: flex; align-items: center; gap: 16px; padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+    .other-player-name { font-family: Arial, sans-serif; font-size: 24px; }
+    .waiting-empty-msg { font-family: Arial, sans-serif; font-size: 22px; color: #9ca3af; margin-top: 24px; }
+
+    .laps-bar {
+      margin-top: 22px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-family: Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .laps-label { font-size: 17px; font-weight: bold; color: #facc15; }
+    .laps-input {
+      width: 78px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid #64748b;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: Arial, sans-serif;
+      font-size: 17px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .laps-readonly { font-size: 17px; font-weight: bold; color: #ffffff; }
+
+    /* Color Picker */
+    .color-picker-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: #2f3336; border: 4px solid #000000; padding: 20px 24px; z-index: 200; width: 560px; max-width: 92vw; }
+    .color-picker-popup.open { display: flex; flex-direction: column; gap: 16px; }
+    .color-picker-header { display: flex; justify-content: space-between; font-family: Arial, sans-serif; color: #FFFFFF; font-size: 20px; font-weight: bold; }
+    .color-picker-close { background: none; border: none; color: #FFFFFF; font-size: 26px; cursor: pointer; }
+    .color-swatches-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+    .color-swatch { width: 100%; aspect-ratio: 1/1; border: 3px solid transparent; cursor: pointer; }
+    .color-swatch.selected { border-color: #FFFFFF; box-shadow: 0 0 0 2px #000000; }
+    .color-custom-row { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); font-family: Arial, sans-serif; color: #FFFFFF; font-size: 16px; }
+    #custom-hex-input { width: 130px; padding: 6px 10px; font-family: monospace; font-size: 18px; }
+    #apply-hex-btn { background-color: #0000FF; color: #FFFFFF; font-family: Arial, sans-serif; font-weight: bold; padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer; margin-left: auto; }
+
+    /* Race Screen */
+    #screen-race { padding: 0; background-color: #1f3a2e; overflow: hidden; }
+    #race-canvas { width: 100%; flex: 1; display: block; }
+    .countdown-overlay { display: none; position: absolute; inset: 0 0 222px 0; background: rgba(0, 0, 0, 0.35); align-items: center; justify-content: center; font-family: 'Arial Black', Arial, sans-serif; font-size: 140px; color: #FFFFFF; z-index: 50; pointer-events: none; }
+    .countdown-overlay.active { display: flex; }
+    .quiz-dock { width: 100%; height: 222px; background-color: #b5b9bc; border-top: 3px solid #6b7280; display: flex; align-items: center; justify-content: center; padding: 8px 18px; gap: 18px; flex-shrink: 0; }
+    .hud-player-box { width: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+    .hud-player-name { font-family: Arial, sans-serif; font-size: 20px; font-weight: bold; color: #111827; margin-top: 2px; text-align: center; }
+    .quiz-panel { flex: 1; max-width: 820px; height: 100%; display: flex; flex-direction: column; gap: 6px; }
+    .quiz-image-bar { flex: 1; background-color: #050608; border: 2px solid #2563eb; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .quiz-q-label { position: absolute; left: 10px; top: 6px; color: #e5e7eb; font-family: Arial, sans-serif; font-size: 13px; text-transform: uppercase; z-index: 2; }
+    #quiz-team-img { height: 96%; max-height: 112px; width: auto; object-fit: contain; background: #FFFFFF; padding: 2px 14px; }
+    .quiz-feedback-banner { position: absolute; right: 10px; bottom: 6px; font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; padding: 2px 10px; border-radius: 4px; display: none; z-index: 2; }
+    .quiz-feedback-banner.correct { display: inline-block; background: #16a34a; color: #FFFFFF; }
+    .quiz-feedback-banner.wrong { display: inline-block; background: #dc2626; color: #FFFFFF; }
+    .quiz-feedback-banner.finished { display: inline-block; background: #1f2937; color: #facc15; }
+    .quiz-options-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 70px; }
+    .quiz-option-btn { background-color: #0055ff; color: #FFFFFF; font-family: Arial, sans-serif; font-size: 15px; font-weight: bold; border: 2px solid #1d4ed8; cursor: pointer; padding: 4px 8px; line-height: 1.15; position: relative; text-align: center; }
+    .quiz-option-btn .opt-num { position: absolute; top: 3px; left: 6px; font-size: 12px; opacity: 0.9; }
+
+    /* Results Screen */
+    #screen-results { background: #23282b; color: #FFFFFF; padding: 28px 40px; flex-direction: row; align-items: stretch; gap: 36px; }
+    .results-left { flex: 1.35; display: flex; flex-direction: column; overflow: hidden; }
+    .results-left h1 { color: #FFFFFF; font-family: Arial, sans-serif; font-size: 46px; font-weight: bold; text-align: left; margin-bottom: 18px; }
+    .results-scroll-viewport { flex: 1; overflow-y: auto; padding-right: 12px; scroll-behavior: smooth; }
+    .result-row { display: flex; align-items: center; gap: 20px; padding: 14px 18px; margin-bottom: 10px; background: rgba(255,255,255,0.04); border-left: 6px solid transparent; font-family: Arial, sans-serif; }
+    .result-row.is-me { background: rgba(156, 163, 175, 0.38); border-left-color: #facc15; }
+    .result-place { width: 95px; font-size: 32px; font-weight: bold; }
+    .result-time { font-size: 16px; color: #f87171; }
+    .result-name { font-size: 28px; font-weight: bold; margin-left: auto; }
+    .results-right { width: 340px; display: flex; flex-direction: column; justify-content: space-between; font-family: Arial, sans-serif; }
+    .results-stats { font-size: 24px; margin-bottom: 20px; }
+    .missed-title { font-size: 22px; color: #d1d5db; margin-bottom: 10px; }
+    .missed-list { list-style: none; font-size: 18px; color: #e5e7eb; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    #return-to-menu-btn { background-color: #f59e0b; color: #FFFFFF; font-family: 'Arial Black', Arial, sans-serif; font-style: italic; font-size: 26px; padding: 18px 24px; border: none; clip-path: polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%, 6% 50%); cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Welcome -->
+  <div id="screen-welcome" class="screen active">
+    <h1>Welcome to Car Race</h1>
+    <button id="continue-btn" class="blue-btn">Continue</button>
+  </div>
+
+  <!-- Screen 2: Enter your name -->
+  <div id="screen-name" class="screen">
+    <h1>Enter your name</h1>
+    <input type="text" id="name-input" class="name-input" placeholder="Enter your name" />
+    <button id="next-btn" class="blue-btn">Next</button>
+  </div>
+
+  <!-- Screen 3: Multiplayer Lobby -->
+  <div id="screen-lobby" class="screen">
+    <div class="lobby-header">
+      <h1>Multiplayer Lobby</h1>
+      <div class="lobby-buttons">
+        <button id="change-name-btn" class="blue-btn">Change Name</button>
+        <button id="host-game-btn" class="blue-btn">Host Game</button>
+      </div>
+    </div>
+    <div id="host-code-banner" class="host-code-banner">
+      <span id="host-code-banner-text">Your 6-digit room code: 000000</span>
+      <div class="banner-actions">
+        <button id="copy-banner-code-btn" class="copy-code-btn" type="button">Copy Code</button>
+        <button id="enter-hosted-room-btn" class="enter-room-btn" type="button">Enter Room</button>
+      </div>
+    </div>
+    <div class="lobby-status-bar">
+      <div><span id="relay-dot" class="online-dot local"></span><span id="relay-status-text">Same-Browser Sync (add ROOM_SYNC_ENDPOINT for cross-device rooms)</span></div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="lobby-player-label"></span>
+        <button id="refresh-rooms-btn" class="refresh-btn" type="button">Refresh Rooms</button>
+      </div>
+    </div>
+    <div class="lobby-box">
+      <div class="lobby-column" id="lobby-col-left"></div>
+      <div class="lobby-column" id="lobby-col-right"></div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Change your name -->
+  <div id="screen-change-name" class="screen">
+    <button id="change-name-back-btn" class="back-btn">Back</button>
+    <h1>Change your name</h1>
+    <input type="text" id="change-name-input" class="name-input" placeholder="Enter your name" />
+    <button id="save-name-btn" class="blue-btn">Save</button>
+  </div>
+
+  <!-- Screen 5: Join Game -->
+  <div id="screen-join-game" class="screen">
+    <button id="join-game-back-btn" class="back-btn">Back</button>
+    <div class="join-panel">
+      <h2 id="join-panel-title">Join Game</h2>
+      <p id="join-panel-desc">To join this server, please enter the 6 digit<br>code to join this game.</p>
+      <input type="text" id="join-code-input" maxlength="6" inputmode="numeric" autocomplete="off" />
+      <div class="join-submit-row">
+        <button id="confirm-join-btn">JOIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 6: Join Game Error -->
+  <div id="screen-join-error" class="screen">
+    <div class="error-panel">
+      <h2>Join Game Error</h2>
+      <p>You were unable to join the game.</p>
+      <div class="error-actions">
+        <button id="error-ok-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 7: Server Room -->
+  <div id="screen-room" class="screen">
+    <div class="room-topbar">
+      <div class="room-title-area">
+        <h1 id="room-title">Player's Game</h1>
+        <div class="room-code-badge">
+          Code: <strong id="room-code-display">000000</strong>
+          <button id="copy-room-code-btn" class="copy-code-btn" type="button">Copy Code</button>
+          <button id="room-lobby-btn" class="refresh-btn" type="button">Lobby</button>
+        </div>
+      </div>
+      <div class="room-controls-bar">
+        <div class="players-ready-box">
+          <div class="players-ready-count" id="players-ready-count">1 / 1</div>
+          <div class="players-ready-label">players ready</div>
+        </div>
+        <button id="room-start-btn" class="room-start-btn">START</button>
+        <button id="room-leave-btn" class="room-leave-btn">LEAVE</button>
+      </div>
+    </div>
+    <div class="room-body">
+      <div class="my-player-card">
+        <div id="my-car-wrapper" class="my-car-wrapper"></div>
+        <div class="my-car-hint">Click car to change color</div>
+        <div id="my-player-name" class="my-player-name">Player</div>
+        <div id="my-laps-badge" class="my-laps-badge">Laps: 1</div>
+      </div>
+      <div class="other-players-area">
+        <div id="other-players-grid" class="other-players-grid"></div>
+        <div id="waiting-empty-msg" class="waiting-empty-msg">Waiting for other players to join...</div>
+        <div class="laps-bar" id="laps-bar">
+          <label for="host-laps-input" class="laps-label" id="laps-label">Laps (All Players):</label>
+          <input id="host-laps-input" class="laps-input" type="number" min="1" max="50" value="1" />
+          <span id="laps-readonly-text" class="laps-readonly" style="display: none;">1</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Color Picker Popup -->
+  <div id="color-picker-popup" class="color-picker-popup">
+    <div class="color-picker-header">
+      <span>Choose Your Car Color</span>
+      <button id="color-picker-close" class="color-picker-close">&times;</button>
+    </div>
+    <div id="color-swatches-grid" class="color-swatches-grid"></div>
+    <div class="color-custom-row">
+      <label for="custom-hex-input">Color code:</label>
+      <input type="text" id="custom-hex-input" placeholder="#0066FF" maxlength="7" />
+      <input type="color" id="custom-color-wheel" value="#0066ff" />
+      <button id="apply-hex-btn">Apply</button>
+    </div>
+  </div>
+
+  <!-- Screen 8: Race Screen -->
+  <div id="screen-race" class="screen">
+    <div id="countdown-overlay" class="countdown-overlay">3</div>
+    <canvas id="race-canvas"></canvas>
+    <div class="quiz-dock">
+      <div class="hud-player-box">
+        <div id="hud-car-svg"></div>
+        <div id="hud-player-name" class="hud-player-name">Player</div>
+      </div>
+      <div class="quiz-panel">
+        <div class="quiz-image-bar">
+          <span class="quiz-q-label" id="quiz-q-num">QUESTION</span>
+          <img id="quiz-team-img" alt="Sports team logo" style="visibility: hidden;" />
+          <span id="quiz-feedback-banner" class="quiz-feedback-banner"></span>
+        </div>
+        <div id="quiz-options-grid" class="quiz-options-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 9: Results Screen -->
+  <div id="screen-results" class="screen">
+    <div class="results-left">
+      <h1>Results</h1>
+      <div id="results-scroll-viewport" class="results-scroll-viewport">
+        <div id="results-list"></div>
+      </div>
+    </div>
+    <div class="results-right">
+      <div>
+        <div class="results-stats" id="results-stats">Accuracy: 0% &nbsp; Rate: 0/min</div>
+        <div class="missed-title">Missed Questions</div>
+        <ul class="missed-list" id="missed-list"></ul>
+      </div>
+      <button id="return-to-menu-btn">Return to Menu</button>
+    </div>
+  </div>
+
+  <script>
+    // Optional zero-server shared room store URL (e.g. a Firebase Realtime Database root URL ending in .json)
+    const ROOM_SYNC_ENDPOINT = '';
+
+    const STORAGE_KEY = 'carrace_rooms_v2';
+    const ROOM_TTL_MS = 45000;
+    const clientId = 'p_' + Math.random().toString(36).slice(2, 10);
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('carrace_lobby_v2') : null;
+
+    const TEAM_NAMES = [
+      'Anaheim Ducks', 'Atlanta Falcons', 'Baltimore Ravens', 'Boston Bruins', 'Boston Celtics',
+      'Brooklyn Nets', 'Buffalo Sabres', 'Calgary Flames', 'Carolina Hurricanes', 'Chicago Bulls',
+      'Cincinatti Reds', 'Cleveland Browns', 'Cleveland Cavaliers', 'Colorado Avalanche', 'Columbus Blue Jackets',
+      'Dallas Mavericks', 'Dallas Stars', 'Detroit Red Wings', 'Edmonton Oilers', 'Golden State Warriors',
+      'Green Bay Packers', 'Houston Rockets', 'Indiana Pacers', 'Las Vegas Raiders', 'Los Angeles Clippers',
+      'Los Angeles Kings', 'Los Angeles Lakers', 'Los Angeles Rams', 'Memphis Grizzlies', 'Milwaukee Brewers',
+      'Minnesota Timberwolves', 'Minnesota Vikings', 'Minnesota Wild', 'Montreal Canadiens', 'New England Patriots',
+      'New England Revolution', 'New Jersey Devils', 'New Orleans Pelicans', 'New Orleans Saints', 'New York City FC',
+      'New York Giants', 'New York Islanders', 'New York Jets', 'New York Knicks', 'New York Rangers',
+      'New York Red Bulls', 'New York Yankees', 'Oklahoma City Thunder', 'Ottawa Senators', 'Philadelphia Eagles',
+      'Philadelphia Flyers', 'Pittsburgh Steelers', 'Sacramento Kings', 'San Francisco 49ers', 'San Francisco Giants',
+      'San Jose Sharks', 'Seattle Seahawks', 'St. Louis Blues', 'Toronto FC', 'Toronto Maple Leafs',
+      'Utah Jazz', 'Vancouver Canucks', 'Vegas Golden Knights', 'Washington Capitals', 'Winnipeg Jets'
+    ];
+
+    const CAR_COLORS = [
+      { name: 'White', hex: '#FFFFFF' }, { name: 'Light Gray', hex: '#C0C0C0' },
+      { name: 'Gray', hex: '#808080' }, { name: 'Black', hex: '#1F1F1F' },
+      { name: 'Red', hex: '#FF0000' }, { name: 'Orange', hex: '#FF8000' },
+      { name: 'Yellow', hex: '#FFFF00' }, { name: 'Lime', hex: '#80FF00' },
+      { name: 'Green', hex: '#009900' }, { name: 'Light Blue', hex: '#66CCFF' },
+      { name: 'Blue', hex: '#0066FF' }, { name: 'Cyan', hex: '#00FFFF' },
+      { name: 'Purple', hex: '#8000FF' }, { name: 'Magenta', hex: '#FF00FF' },
+      { name: 'Pink', hex: '#FF80BF' }, { name: 'Brown', hex: '#8B4513' }
+    ];
+
+    const screens = {
+      welcome: document.getElementById('screen-welcome'),
+      name: document.getElementById('screen-name'),
+      lobby: document.getElementById('screen-lobby'),
+      changeName: document.getElementById('screen-change-name'),
+      joinGame: document.getElementById('screen-join-game'),
+      joinError: document.getElementById('screen-join-error'),
+      room: document.getElementById('screen-room'),
+      race: document.getElementById('screen-race'),
+      results: document.getElementById('screen-results')
+    };
+
+    const continueBtn = document.getElementById('continue-btn');
+    const nameInput = document.getElementById('name-input');
+    const nextBtn = document.getElementById('next-btn');
+    const changeNameBtn = document.getElementById('change-name-btn');
+    const hostGameBtn = document.getElementById('host-game-btn');
+    const hostCodeBanner = document.getElementById('host-code-banner');
+    const hostCodeBannerText = document.getElementById('host-code-banner-text');
+    const copyBannerCodeBtn = document.getElementById('copy-banner-code-btn');
+    const enterHostedRoomBtn = document.getElementById('enter-hosted-room-btn');
+    const copyRoomCodeBtn = document.getElementById('copy-room-code-btn');
+    const roomLobbyBtn = document.getElementById('room-lobby-btn');
+    const relayDot = document.getElementById('relay-dot');
+    const relayStatusText = document.getElementById('relay-status-text');
+    const lobbyPlayerLabel = document.getElementById('lobby-player-label');
+    const refreshRoomsBtn = document.getElementById('refresh-rooms-btn');
+    const lobbyColLeft = document.getElementById('lobby-col-left');
+    const lobbyColRight = document.getElementById('lobby-col-right');
+    const changeNameBackBtn = document.getElementById('change-name-back-btn');
+    const changeNameInput = document.getElementById('change-name-input');
+    const saveNameBtn = document.getElementById('save-name-btn');
+    const joinGameBackBtn = document.getElementById('join-game-back-btn');
+    const joinPanelTitle = document.getElementById('join-panel-title');
+    const joinPanelDesc = document.getElementById('join-panel-desc');
+    const joinCodeInput = document.getElementById('join-code-input');
+    const confirmJoinBtn = document.getElementById('confirm-join-btn');
+    const errorOkBtn = document.getElementById('error-ok-btn');
+    const roomTitle = document.getElementById('room-title');
+    const roomCodeDisplay = document.getElementById('room-code-display');
+    const playersReadyCount = document.getElementById('players-ready-count');
+    const roomStartBtn = document.getElementById('room-start-btn');
+    const roomLeaveBtn = document.getElementById('room-leave-btn');
+    const myCarWrapper = document.getElementById('my-car-wrapper');
+    const myPlayerName = document.getElementById('my-player-name');
+    const myLapsBadge = document.getElementById('my-laps-badge');
+    const otherPlayersGrid = document.getElementById('other-players-grid');
+    const waitingEmptyMsg = document.getElementById('waiting-empty-msg');
+    const lapsLabel = document.getElementById('laps-label');
+    const hostLapsInput = document.getElementById('host-laps-input');
+    const lapsReadonlyText = document.getElementById('laps-readonly-text');
+    const colorPickerPopup = document.getElementById('color-picker-popup');
+    const colorPickerClose = document.getElementById('color-picker-close');
+    const colorSwatchesGrid = document.getElementById('color-swatches-grid');
+    const customHexInput = document.getElementById('custom-hex-input');
+    const customColorWheel = document.getElementById('custom-color-wheel');
+    const applyHexBtn = document.getElementById('apply-hex-btn');
+
+    const countdownOverlay = document.getElementById('countdown-overlay');
+    const raceCanvas = document.getElementById('race-canvas');
+    const raceCtx = raceCanvas.getContext('2d');
+    const hudCarSvg = document.getElementById('hud-car-svg');
+    const hudPlayerName = document.getElementById('hud-player-name');
+    const quizQNum = document.getElementById('quiz-q-num');
+    const quizTeamImg = document.getElementById('quiz-team-img');
+    const quizFeedbackBanner = document.getElementById('quiz-feedback-banner');
+    const quizOptionsGrid = document.getElementById('quiz-options-grid');
+
+    const resultsList = document.getElementById('results-list');
+    const resultsViewport = document.getElementById('results-scroll-viewport');
+    const resultsStats = document.getElementById('results-stats');
+    const missedList = document.getElementById('missed-list');
+    const returnToMenuBtn = document.getElementById('return-to-menu-btn');
+
+    let playerName = 'Player';
+    let myCarColor = '#0066FF';
+    let rooms = [];
+    let selectedRoomCode = null;
+    let currentRoom = null;
+    let hostedRoomCode = null;
+    let pollTimer = null;
+    let raceAnimId = null;
+    let raceState = null;
+
+    function pruneStaleRooms(list) {
+      const now = Date.now();
+      return list.filter(r => r && r.code && (!r.lastSeen || now - r.lastSeen <= ROOM_TTL_MS));
+    }
+
+    function loadLocalRooms() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return pruneStaleRooms(Array.isArray(parsed) ? parsed : []);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalRooms() {
+      rooms = pruneStaleRooms(rooms);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rooms)); } catch (_) {}
+    }
+
+    async function pullCloudRooms() {
+      if (!ROOM_SYNC_ENDPOINT) return;
+      try {
+        const res = await fetch(ROOM_SYNC_ENDPOINT, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const remoteRooms = Array.isArray(data) ? data : Object.values(data || {});
+        const map = new Map(loadLocalRooms().map(r => [r.code, r]));
+        pruneStaleRooms(remoteRooms).forEach(r => {
+          const prev = map.get(r.code);
+          if (!prev || (r.lastSeen || 0) >= (prev.lastSeen || 0)) map.set(r.code, r);
+        });
+        rooms = Array.from(map.values());
+        saveLocalRooms();
+        refreshActiveViews();
+      } catch (_) {}
+    }
+
+    async function pushCloudRoom(room) {
+      if (!ROOM_SYNC_ENDPOINT || !room) return;
+      try {
+        const base = ROOM_SYNC_ENDPOINT.replace(/\.json$/, '');
+        await fetch(`${base}/rooms/${room.code}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(room)
+        });
+      } catch (_) {}
+    }
+
+    async function deleteCloudRoom(code) {
+      if (!ROOM_SYNC_ENDPOINT || !code) return;
+      try {
+        const base = ROOM_SYNC_ENDPOINT.replace(/\.json$/, '');
+        await fetch(`${base}/rooms/${code}.json`, { method: 'DELETE' });
+      } catch (_) {}
+    }
+
+    function broadcast(msg) {
+      if (bc) bc.postMessage({ ...msg, senderId: clientId });
+    }
+
+    function syncRoom(room) {
+      if (!room) return;
+      room.lastSeen = Date.now();
+      const idx = rooms.findIndex(r => r.code === room.code);
+      if (idx >= 0) rooms[idx] = room;
+      else rooms.push(room);
+      saveLocalRooms();
+      broadcast({ type: 'room_update', room });
+      pushCloudRoom(room);
+    }
+
+    function refreshActiveViews() {
+      if (currentRoom) {
+        const fresh = rooms.find(r => r.code === currentRoom.code);
+        if (fresh) {
+          const wasStarted = !!currentRoom.started;
+          currentRoom = fresh;
+          if (!wasStarted && currentRoom.started && screens.room.classList.contains('active')) {
+            startRaceFromRoom(true);
+            return;
+          }
+        }
+      }
+      if (screens.lobby.classList.contains('active')) renderRooms();
+      if (screens.room.classList.contains('active')) renderCurrentRoom();
+    }
+
+    function showScreen(screen) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screen.classList.add('active');
+      colorPickerPopup.classList.remove('open');
+      if (screen === screens.lobby) {
+        rooms = loadLocalRooms();
+        renderRooms();
+        pullCloudRooms();
+      }
+    }
+
+    function generateSixDigitCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function copyCode(code) {
+      if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+    }
+
+    function createCarSVG(hexColor, width = 180) {
+      const height = Math.round(width * 0.65);
+      return `<svg width="${width}" height="${height}" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg"><ellipse cx="100" cy="112" rx="78" ry="12" fill="rgba(0,0,0,0.35)" /><path d="M28 70 Q32 48 64 42 L134 38 Q156 40 170 62 L182 78 Q184 94 170 98 L78 108 Q44 108 32 90 Z" fill="${hexColor}" stroke="#111111" stroke-width="3.5" /><path d="M72 44 L132 41 L150 61 L82 65 Z" fill="#1e293b" stroke="#111111" stroke-width="3" /></svg>`;
+    }
+
+    function isHost(room) {
+      return room && (room.hostId === clientId || room.host === playerName);
+    }
+
+    function updateHostBanner() {
+      const hosted = rooms.find(r => r.code === hostedRoomCode);
+      if (hosted) {
+        hostCodeBannerText.textContent = `${hosted.host}'s Game is live in the Lobby — 6-digit code: ${hosted.code}`;
+        hostCodeBanner.classList.add('visible');
+      } else {
+        hostedRoomCode = null;
+        hostCodeBanner.classList.remove('visible');
+      }
+    }
+
+    function renderRooms() {
+      rooms = loadLocalRooms();
+      lobbyPlayerLabel.textContent = `Player: ${playerName}`;
+      updateHostBanner();
+      lobbyColLeft.innerHTML = '';
+      lobbyColRight.innerHTML = '';
+
+      if (!rooms.length) {
+        lobbyColLeft.innerHTML = '<div class="lobby-empty-hint">No open rooms yet. Click "Host Game" to publish your room with a 6-digit code.</div>';
+        return;
+      }
+
+      rooms.forEach((room, i) => {
+        const row = document.createElement('div');
+        row.className = 'room-row';
+        const label = document.createElement('div');
+        label.textContent = `${room.host}'s Game  (${room.players.length})`;
+        const btn = document.createElement('button');
+        btn.className = 'join-btn';
+        btn.textContent = room.hostId === clientId ? 'OPEN' : 'JOIN';
+        btn.addEventListener('click', () => {
+          if (room.hostId === clientId) {
+            currentRoom = room;
+            renderCurrentRoom();
+            showScreen(screens.room);
+            return;
+          }
+          selectedRoomCode = room.code;
+          joinPanelTitle.textContent = `Join ${room.host}'s Game`;
+          joinPanelDesc.innerHTML = `To join ${room.host}'s server, please enter the 6 digit<br>code to join this game.`;
+          joinCodeInput.value = '';
+          showScreen(screens.joinGame);
+          joinCodeInput.focus();
+        });
+        row.append(label, btn);
+        (i % 2 === 0 ? lobbyColLeft : lobbyColRight).appendChild(row);
+      });
+    }
+
+    function renderCurrentRoom() {
+      if (!currentRoom) return;
+      const hostNow = isHost(currentRoom);
+      roomTitle.textContent = `${currentRoom.host}'s Game`;
+      roomCodeDisplay.textContent = currentRoom.code;
+      playersReadyCount.textContent = `${currentRoom.players.length} / ${currentRoom.players.length}`;
+      roomStartBtn.style.display = hostNow ? 'inline-block' : 'none';
+
+      const me = currentRoom.players.find(p => p.id === clientId) || { id: clientId, name: playerName, color: myCarColor };
+      myCarWrapper.innerHTML = createCarSVG(me.color, 195);
+      myPlayerName.textContent = me.name;
+      myLapsBadge.textContent = `Laps: ${currentRoom.raceLaps || 1}`;
+
+      const others = currentRoom.players.filter(p => p.id !== me.id);
+      otherPlayersGrid.innerHTML = '';
+      waitingEmptyMsg.style.display = others.length ? 'none' : 'block';
+      others.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'other-player-row';
+        div.innerHTML = `${createCarSVG(p.color, 84)}<span class="other-player-name">${p.name}</span>`;
+        otherPlayersGrid.appendChild(div);
+      });
+
+      if (hostNow) {
+        lapsLabel.textContent = 'Laps (Host Only - All Players):';
+        hostLapsInput.style.display = 'inline-block';
+        hostLapsInput.value = currentRoom.raceLaps || 1;
+        lapsReadonlyText.style.display = 'none';
+      } else {
+        lapsLabel.textContent = `Laps (Set by Host: ${currentRoom.host}):`;
+        hostLapsInput.style.display = 'none';
+        lapsReadonlyText.style.display = 'inline-block';
+        lapsReadonlyText.textContent = `${currentRoom.raceLaps || 1} lap`;
+      }
+    }
+
+    continueBtn.addEventListener('click', () => { showScreen(screens.name); nameInput.focus(); });
+    nextBtn.addEventListener('click', () => {
+      playerName = nameInput.value.trim() || 'Player';
+      showScreen(screens.lobby);
+    });
+    changeNameBtn.addEventListener('click', () => { changeNameInput.value = playerName; showScreen(screens.changeName); changeNameInput.focus(); });
+    changeNameBackBtn.addEventListener('click', () => showScreen(screens.lobby));
+    saveNameBtn.addEventListener('click', () => {
+      const val = changeNameInput.value.trim();
+      if (!val) return changeNameInput.focus();
+      const oldName = playerName;
+      playerName = val;
+      rooms.forEach(r => {
+        if (r.hostId === clientId || r.host === oldName) r.host = val;
+        r.players.forEach(p => { if (p.id === clientId || p.name === oldName) p.name = val; });
+      });
+      saveLocalRooms();
+      if (currentRoom) syncRoom(currentRoom);
+      showScreen(screens.lobby);
+    });
+
+    hostGameBtn.addEventListener('click', () => {
+      rooms = loadLocalRooms();
+      let room = rooms.find(r => r.hostId === clientId);
+      if (!room) {
+        room = {
+          hostId: clientId,
+          host: playerName,
+          code: generateSixDigitCode(),
+          raceLaps: 1,
+          started: false,
+          lastSeen: Date.now(),
+          players: [{ id: clientId, name: playerName, color: myCarColor }]
+        };
+      } else {
+        room.host = playerName;
+        room.started = false;
+        room.lastSeen = Date.now();
+        const me = room.players.find(p => p.id === clientId);
+        if (me) { me.name = playerName; me.color = myCarColor; }
+      }
+      hostedRoomCode = room.code;
+      currentRoom = room;
+      syncRoom(room);
+      renderRooms();
+    });
+
+    enterHostedRoomBtn.addEventListener('click', () => {
+      const room = rooms.find(r => r.code === hostedRoomCode);
+      if (!room) return;
+      currentRoom = room;
+      renderCurrentRoom();
+      showScreen(screens.room);
+    });
+
+    copyBannerCodeBtn.addEventListener('click', () => copyCode(hostedRoomCode));
+    copyRoomCodeBtn.addEventListener('click', () => copyCode(currentRoom?.code));
+    roomLobbyBtn.addEventListener('click', () => showScreen(screens.lobby));
+    refreshRoomsBtn.addEventListener('click', () => { rooms = loadLocalRooms(); renderRooms(); pullCloudRooms(); });
+
+    joinGameBackBtn.addEventListener('click', () => { selectedRoomCode = null; showScreen(screens.lobby); });
+    confirmJoinBtn.addEventListener('click', () => {
+      rooms = loadLocalRooms();
+      const code = joinCodeInput.value.trim().replace(/\s+/g, '');
+      const target = rooms.find(r => r.code === selectedRoomCode);
+      if (target && /^\d{6}$/.test(code) && code === target.code) {
+        if (!target.players.some(p => p.id === clientId)) {
+          target.players.push({ id: clientId, name: playerName, color: myCarColor });
+        }
+        currentRoom = target;
+        syncRoom(target);
+        renderCurrentRoom();
+        showScreen(screens.room);
+      } else {
+        showScreen(screens.joinError);
+      }
+    });
+    errorOkBtn.addEventListener('click', () => { selectedRoomCode = null; showScreen(screens.lobby); });
+
+    roomLeaveBtn.addEventListener('click', () => {
+      if (currentRoom) {
+        const code = currentRoom.code;
+        currentRoom.players = currentRoom.players.filter(p => p.id !== clientId);
+        if (!currentRoom.players.length) {
+          rooms = rooms.filter(r => r.code !== code);
+          saveLocalRooms();
+          broadcast({ type: 'room_remove', code });
+          deleteCloudRoom(code);
+        } else {
+          if (currentRoom.hostId === clientId) {
+            currentRoom.hostId = currentRoom.players[0].id;
+            currentRoom.host = currentRoom.players[0].name;
+          }
+          syncRoom(currentRoom);
+        }
+        currentRoom = null;
+      }
+      showScreen(screens.lobby);
+    });
+
+    hostLapsInput.addEventListener('change', () => {
+      if (!currentRoom || !isHost(currentRoom)) return;
+      currentRoom.raceLaps = Math.max(1, Math.min(50, parseInt(hostLapsInput.value, 10) || 1));
+      renderCurrentRoom();
+      syncRoom(currentRoom);
+    });
+
+    function buildColorSwatches() {
+      colorSwatchesGrid.innerHTML = '';
+      CAR_COLORS.forEach(c => {
+        const swatch = document.createElement('button');
+        swatch.className = 'color-swatch';
+        swatch.style.backgroundColor = c.hex;
+        swatch.addEventListener('click', () => {
+          myCarColor = c.hex;
+          if (currentRoom) {
+            const me = currentRoom.players.find(p => p.id === clientId);
+            if (me) me.color = myCarColor;
+            renderCurrentRoom();
+            syncRoom(currentRoom);
+          }
+          colorPickerPopup.classList.remove('open');
+        });
+        colorSwatchesGrid.appendChild(swatch);
+      });
+    }
+    myCarWrapper.addEventListener('click', () => { buildColorSwatches(); colorPickerPopup.classList.add('open'); });
+    colorPickerClose.addEventListener('click', () => colorPickerPopup.classList.remove('open'));
+    applyHexBtn.addEventListener('click', () => {
+      let val = customHexInput.value.trim();
+      if (!val.startsWith('#')) val = '#' + val;
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        myCarColor = val.toUpperCase();
+        if (currentRoom) {
+          const me = currentRoom.players.find(p => p.id === clientId);
+          if (me) me.color = myCarColor;
+          renderCurrentRoom();
+          syncRoom(currentRoom);
+        }
+        colorPickerPopup.classList.remove('open');
+      }
+    });
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startRaceFromRoom(fromRemote = false) {
+      if (!currentRoom) return;
+      if (!fromRemote && isHost(currentRoom)) {
+        currentRoom.started = true;
+        syncRoom(currentRoom);
+      }
+      showScreen(screens.race);
+      raceCanvas.width = Math.max(320, window.innerWidth);
+      raceCanvas.height = Math.max(240, window.innerHeight - 222);
+      hudCarSvg.innerHTML = createCarSVG(myCarColor, 110);
+      hudPlayerName.textContent = playerName;
+
+      const deck = shuffleArray(TEAM_NAMES).map(answer => ({
+        answer,
+        options: shuffleArray([answer, ...shuffleArray(TEAM_NAMES.filter(t => t !== answer)).slice(0, 3)])
+      }));
+
+      raceState = {
+        started: false,
+        quizRevealed: false,
+        qIndex: 0,
+        deck,
+        missed: [],
+        correct: 0,
+        answered: 0,
+        startAt: 0,
+        racers: currentRoom.players.map((p, idx) => ({
+          id: p.id,
+          name: p.name,
+          color: p.color || '#0066FF',
+          isMe: p.id === clientId,
+          progress: 0,
+          lane: idx,
+          finished: false,
+          finishTime: null
+        }))
+      };
+
+      let count = 3;
+      countdownOverlay.textContent = count;
+      countdownOverlay.classList.add('active');
+      const iv = setInterval(() => {
+        count -= 1;
+        if (count > 0) countdownOverlay.textContent = count;
+        else {
+          clearInterval(iv);
+          countdownOverlay.classList.remove('active');
+          raceState.started = true;
+          raceState.quizRevealed = true;
+          raceState.startAt = performance.now();
+          renderQuestion();
+        }
+      }, 1000);
+
+      if (raceAnimId) cancelAnimationFrame(raceAnimId);
+      let last = performance.now();
+      const loop = (now) => {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        updateAndDrawRace(dt);
+        if (screens.race.classList.contains('active')) raceAnimId = requestAnimationFrame(loop);
+      };
+      raceAnimId = requestAnimationFrame(loop);
+    }
+
+    function renderQuestion() {
+      const q = raceState.deck[raceState.qIndex % raceState.deck.length];
+      quizQNum.textContent = `QUESTION ${raceState.qIndex + 1}`;
+      quizTeamImg.style.visibility = 'visible';
+      quizTeamImg.src = `./images/${q.answer}.jpg`;
+      quizTeamImg.onerror = () => { quizTeamImg.src = `./${q.answer}.jpg`; };
+      quizOptionsGrid.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option-btn';
+        btn.innerHTML = `<span class="opt-num">${i + 1}.</span>${opt}`;
+        btn.addEventListener('click', () => {
+          const me = raceState.racers.find(r => r.isMe);
+          if (!me || me.finished) return;
+          raceState.answered += 1;
+          if (opt === q.answer) {
+            raceState.correct += 1;
+            me.progress += 0.14;
+            quizFeedbackBanner.className = 'quiz-feedback-banner correct';
+            quizFeedbackBanner.textContent = 'BOOST!';
+          } else {
+            raceState.missed.push(q.answer);
+            me.progress += 0.03;
+            quizFeedbackBanner.className = 'quiz-feedback-banner wrong';
+            quizFeedbackBanner.textContent = `ANSWER: ${q.answer}`;
+          }
+          const lapsTarget = currentRoom?.raceLaps || 1;
+          if (me.progress >= lapsTarget && !me.finished) {
+            me.progress = lapsTarget;
+            me.finished = true;
+            me.finishTime = (performance.now() - raceState.startAt) / 1000;
+            openResults();
+            return;
+          }
+          raceState.qIndex += 1;
+          renderQuestion();
+        });
+        quizOptionsGrid.appendChild(btn);
+      });
+    }
+
+    function updateAndDrawRace(dt) {
+      const w = raceCanvas.width, h = raceCanvas.height;
+      raceCtx.fillStyle = '#1f3a2e';
+      raceCtx.fillRect(0, 0, w, h);
+
+      raceCtx.strokeStyle = '#475569';
+      raceCtx.lineWidth = 54;
+      raceCtx.beginPath();
+      raceCtx.roundRect(90, 60, w - 180, h - 120, 110);
+      raceCtx.stroke();
+
+      raceState.racers.forEach((r, idx) => {
+        if (raceState.started && !r.isMe && !r.finished) {
+          r.progress = Math.min(currentRoom?.raceLaps || 1, r.progress + dt * 0.045);
+        }
+        const x = 140 + ((r.progress % 1) * (w - 280));
+        const y = 105 + idx * 36;
+        raceCtx.fillStyle = r.color;
+        raceCtx.fillRect(x - 24, y - 12, 48, 24);
+        raceCtx.fillStyle = '#ffffff';
+        raceCtx.font = '13px Arial';
+        raceCtx.fillText(r.name, x - 24, y - 16);
+      });
+    }
+
+    function openResults() {
+      resultsList.innerHTML = '';
+      raceState.racers.forEach((r, i) => {
+        const row = document.createElement('div');
+        row.className = `result-row ${r.isMe ? 'is-me' : ''}`;
+        row.innerHTML = `<div class="result-place">#${i + 1}</div><div>${createCarSVG(r.color, 90)}</div><div class="result-name">${r.name}</div>`;
+        resultsList.appendChild(row);
+      });
+      const acc = raceState.answered ? Math.round((raceState.correct / raceState.answered) * 100) : 0;
+      resultsStats.textContent = `Accuracy: ${acc}%`;
+      missedList.innerHTML = raceState.missed.length ? raceState.missed.map(m => `<li>${m}</li>`).join('') : '<li>None!</li>';
+      showScreen(screens.results);
+    }
+
+    document.getElementById('room-start-btn').addEventListener('click', () => startRaceFromRoom(false));
+    returnToMenuBtn.addEventListener('click', () => showScreen(screens.lobby));
+
+    if (bc) {
+      bc.onmessage = (e) => {
+        const msg = e.data;
+        if (!msg || msg.senderId === clientId) return;
+        if (msg.type === 'room_update' && msg.room) {
+          const idx = rooms.findIndex(r => r.code === msg.room.code);
+          if (idx >= 0) rooms[idx] = msg.room;
+          else rooms.push(msg.room);
+          saveLocalRooms();
+          refreshActiveViews();
+        } else if (msg.type === 'room_remove' && msg.code) {
+          rooms = rooms.filter(r => r.code !== msg.code);
+          saveLocalRooms();
+          refreshActiveViews();
+        }
+      };
+    }
+
+    rooms = loadLocalRooms();
+    relayStatusText.textContent = ROOM_SYNC_ENDPOINT
+      ? 'Shared Cloud Sync Active'
+      : 'Same-Browser Sync (paste a free Firebase .json URL into ROOM_SYNC_ENDPOINT for other devices)';
+    relayDot.classList.toggle('local', !ROOM_SYNC_ENDPOINT);
+
+    pollTimer = setInterval(() => {
+      if (currentRoom && isHost(currentRoom)) syncRoom(currentRoom);
+      pullCloudRooms();
+      if (screens.lobby.classList.contains('active')) renderRooms();
+    }, 2500);
+  </script>
+</body>
+</html>
