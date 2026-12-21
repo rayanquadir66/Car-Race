@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Race</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cardo&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: #999999;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      width: 100%;
+      padding-top: 10vh;
+      position: relative;
+    }
+    .screen.active { display: flex; }
+
+    h1 { color: #000000; font-size: 48px; font-weight: normal; text-align: center; }
+    #screen-welcome h1 { margin-bottom: 32vh; }
+    #screen-name h1, #screen-change-name h1 { margin-bottom: 18vh; }
+
+    .blue-btn {
+      background-color: #0000FF;
+      color: #000000;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      font-size: 44px;
+      width: 340px;
+      padding: 6px 20px;
+      border: 1px solid #222222;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .blue-btn:hover { filter: brightness(1.1); }
+    .blue-btn:active { transform: scale(0.97); }
+
+    .back-btn {
+      position: absolute;
+      top: 5vh;
+      left: 3.5vw;
+      background-color: #0000FF;
+      color: #000000;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      font-size: 36px;
+      padding: 12px 48px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .name-input {
+      width: 82%;
+      max-width: 1000px;
+      height: 44px;
+      background-color: #FFFFFF;
+      border: 1px solid #555555;
+      border-radius: 6px;
+      padding: 0 14px;
+      font-family: 'Cardo', 'Times New Roman', serif;
+      font-size: 26px;
+      color: #000000;
+      margin-bottom: 15vh;
+      outline: none;
+    }
+
+    /* Centered Multiplayer Lobby */
+    #screen-lobby {
+      justify-content: center;
+      padding: 24px 32px;
+      gap: 44px;
+    }
+    #screen-lobby h1 {
+      font-size: 56px;
+      color: #000000;
+    }
+    .lobby-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+    .lobby-action-row .blue-btn {
+      width: auto;
+      min-width: 245px;
+      font-size: 40px;
+      padding: 10px 28px;
+      border-radius: 14px;
+    }
+    .lobby-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      color: #111827;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid #555555;
+      border-radius: 8px;
+      padding: 8px 16px;
+    }
+    .online-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #16a34a;
+    }
+    .online-dot.local { background: #d97706; }
+    .host-code-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #111827;
+      color: #facc15;
+      border: 2px solid #0000FF;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: Arial, sans-serif;
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .host-code-banner.visible { display: flex; }
+    .copy-code-btn {
+      background: #0000FF;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .enter-room-btn {
+      background: #f59e0b;
+      color: #111827;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .refresh-btn {
+      background: #1f2937;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 12px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Join & Error */
+    #screen-join-game, #screen-join-error { justify-content: center; padding-top: 0; }
+    .join-panel, .error-panel { background-color: #444444; width: 62%; max-width: 780px; padding: 36px 40px; display: flex; flex-direction: column; }
+    .join-panel h2, .error-panel h2 { color: #FFFFFF; font-size: 44px; font-weight: normal; margin-bottom: 20px; }
+    .join-panel p, .error-panel p { color: #FFFFFF; font-size: 30px; line-height: 1.3; margin-bottom: 24px; }
+    #join-code-input { width: 100%; height: 58px; background-color: #F2F2F2; border: none; padding: 0 16px; font-family: 'Cardo', serif; font-size: 32px; letter-spacing: 6px; margin-bottom: 14px; color: #000000; }
+    .join-status-msg { color: #facc15; font-family: Arial, sans-serif; font-size: 16px; min-height: 24px; margin-bottom: 14px; }
+    .join-submit-row, .error-actions { display: flex; justify-content: flex-end; }
+    #confirm-join-btn { background-color: #FFFF00; color: #000000; font-family: 'Cardo', serif; font-size: 42px; width: 260px; padding: 8px 20px; border: none; border-radius: 10px; cursor: pointer; }
+    #confirm-join-btn:disabled { opacity: 0.65; cursor: wait; }
+    #error-ok-btn { background-color: #000000; color: #FFFFFF; font-family: 'Cardo', serif; font-size: 42px; width: 260px; padding: 8px 20px; border: none; border-radius: 10px; cursor: pointer; }
+
+    /* Server Room */
+    #screen-room { background: linear-gradient(135deg, #2b3235 0%, #3a4448 55%, #2e3538 100%); padding: 0; align-items: stretch; color: #FFFFFF; border-left: 4px solid #1abc9c; }
+    .room-topbar { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 20px 0 0 36px; min-height: 112px; }
+    .room-title-area h1 { color: #FFFFFF; font-family: 'Arial Black', Arial, sans-serif; font-style: italic; font-size: 40px; font-weight: 900; text-align: left; }
+    .room-code-badge { font-family: Arial, sans-serif; font-size: 16px; color: #cbd5e1; margin-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .room-code-badge strong { color: #facc15; letter-spacing: 3px; font-size: 20px; }
+    .room-controls-bar { background-color: #1f2426; display: flex; align-items: center; gap: 22px; padding: 18px 34px 18px 40px; }
+    .players-ready-box { text-align: center; font-family: Arial, sans-serif; min-width: 105px; }
+    .players-ready-count { font-size: 28px; font-weight: bold; }
+    .players-ready-label { font-size: 15px; color: #e5e7eb; }
+    .room-start-btn { background-color: #f59e0b; color: #FFFFFF; font-family: 'Arial Black', Arial, sans-serif; font-style: italic; font-size: 28px; padding: 12px 44px; border: none; clip-path: polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%, 6% 50%); cursor: pointer; }
+    .room-leave-btn { background-color: #090b0c; color: #FFFFFF; font-family: Arial, sans-serif; font-weight: bold; font-size: 22px; padding: 14px 40px; border: none; cursor: pointer; }
+    .room-body { flex: 1; display: flex; gap: 48px; padding: 36px 48px; overflow-y: auto; }
+    .my-player-card { background-color: #6b7275; width: 280px; min-height: 410px; max-height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 20px; flex-shrink: 0; }
+    .my-car-wrapper { cursor: pointer; padding: 10px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; }
+    .my-car-hint { font-family: Arial, sans-serif; font-size: 13px; color: #e5e7eb; margin-top: 8px; }
+    .my-player-name { font-family: Arial, sans-serif; font-size: 28px; font-weight: bold; margin-top: 22px; text-align: center; }
+    .my-laps-badge { font-family: Arial, sans-serif; font-size: 16px; color: #facc15; margin-top: 8px; font-weight: bold; }
+    .other-players-area { flex: 1; }
+    .other-players-grid { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 18px 40px; }
+    .other-player-row { display: flex; align-items: center; gap: 16px; padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+    .other-player-name { font-family: Arial, sans-serif; font-size: 24px; }
+    .waiting-empty-msg { font-family: Arial, sans-serif; font-size: 22px; color: #9ca3af; margin-top: 24px; }
+
+    .laps-bar {
+      margin-top: 22px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-family: Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .laps-label { font-size: 17px; font-weight: bold; color: #facc15; }
+    .laps-input {
+      width: 78px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid #64748b;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: Arial, sans-serif;
+      font-size: 17px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .laps-readonly { font-size: 17px; font-weight: bold; color: #ffffff; }
+
+    .jpg-loader-row {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      color: #e2e8f0;
+      flex-wrap: wrap;
+    }
+    .jpg-loader-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Color Picker */
+    .color-picker-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: #2f3336; border: 4px solid #000000; padding: 20px 24px; z-index: 200; width: 560px; max-width: 92vw; }
+    .color-picker-popup.open { display: flex; flex-direction: column; gap: 16px; }
+    .color-picker-header { display: flex; justify-content: space-between; font-family: Arial, sans-serif; color: #FFFFFF; font-size: 20px; font-weight: bold; }
+    .color-picker-close { background: none; border: none; color: #FFFFFF; font-size: 26px; cursor: pointer; }
+    .color-swatches-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+    .color-swatch { width: 100%; aspect-ratio: 1/1; border: 3px solid transparent; cursor: pointer; }
+    .color-swatch.selected { border-color: #FFFFFF; box-shadow: 0 0 0 2px #000000; }
+    .color-custom-row { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); font-family: Arial, sans-serif; color: #FFFFFF; font-size: 16px; }
+    #custom-hex-input { width: 130px; padding: 6px 10px; font-family: monospace; font-size: 18px; }
+    #apply-hex-btn { background-color: #0000FF; color: #FFFFFF; font-family: Arial, sans-serif; font-weight: bold; padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer; margin-left: auto; }
+
+    /* Race Screen */
+    #screen-race { padding: 0; background-color: #1f3a2e; overflow: hidden; }
+    #race-canvas { width: 100%; flex: 1; display: block; }
+
+    .countdown-overlay {
+      display: none;
+      position: absolute;
+      inset: 0 0 222px 0;
+      background: rgba(0, 0, 0, 0.35);
+      align-items: center;
+      justify-content: center;
+      font-family: 'Arial Black', Arial, sans-serif;
+      font-size: 140px;
+      color: #FFFFFF;
+      text-shadow: 0 8px 24px rgba(0,0,0,0.75);
+      z-index: 50;
+      pointer-events: none;
+    }
+    .countdown-overlay.active { display: flex; }
+
+    .quiz-dock {
+      width: 100%;
+      height: 222px;
+      background-color: #b5b9bc;
+      border-top: 3px solid #6b7280;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 18px;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+
+    .hud-player-box { width: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+    .hud-player-name { font-family: Arial, sans-serif; font-size: 20px; font-weight: bold; color: #111827; margin-top: 2px; text-align: center; }
+
+    .quiz-panel { flex: 1; max-width: 820px; height: 100%; display: flex; flex-direction: column; gap: 6px; }
+    .quiz-image-bar { flex: 1; background-color: #050608; border: 2px solid #2563eb; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .quiz-q-label { position: absolute; left: 10px; top: 6px; color: #e5e7eb; font-family: Arial, sans-serif; font-size: 13px; text-transform: uppercase; z-index: 2; }
+    #quiz-team-img { height: 96%; max-height: 112px; width: auto; object-fit: contain; background: #FFFFFF; padding: 2px 14px; }
+    .quiz-feedback-banner { position: absolute; right: 10px; bottom: 6px; font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; padding: 2px 10px; border-radius: 4px; display: none; z-index: 2; }
+    .quiz-feedback-banner.correct { display: inline-block; background: #16a34a; color: #FFFFFF; }
+    .quiz-feedback-banner.wrong { display: inline-block; background: #dc2626; color: #FFFFFF; }
+    .quiz-feedback-banner.finished { display: inline-block; background: #1f2937; color: #facc15; }
+
+    .quiz-options-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 70px; }
+    .quiz-option-btn { background-color: #0055ff; color: #FFFFFF; font-family: Arial, sans-serif; font-size: 15px; font-weight: bold; border: 2px solid #1d4ed8; cursor: pointer; padding: 4px 8px; line-height: 1.15; position: relative; text-align: center; }
+    .quiz-option-btn .opt-num { position: absolute; top: 3px; left: 6px; font-size: 12px; opacity: 0.9; }
+    .quiz-option-btn:hover:not(:disabled) { filter: brightness(1.12); }
+    .quiz-option-btn:disabled { cursor: default; opacity: 0.85; }
+
+    /* Results Screen */
+    #screen-results { background: #23282b; color: #FFFFFF; padding: 28px 40px; flex-direction: row; align-items: stretch; gap: 36px; }
+    .results-left { flex: 1.35; display: flex; flex-direction: column; overflow: hidden; }
+    .results-left h1 { color: #FFFFFF; font-family: Arial, sans-serif; font-size: 46px; font-weight: bold; text-align: left; margin-bottom: 18px; }
+    .results-scroll-viewport { flex: 1; overflow-y: auto; padding-right: 12px; scroll-behavior: smooth; }
+    .result-row { display: flex; align-items: center; gap: 20px; padding: 14px 18px; margin-bottom: 10px; background: rgba(255,255,255,0.04); border-left: 6px solid transparent; font-family: Arial, sans-serif; }
+    .result-row.is-me { background: rgba(156, 163, 175, 0.38); border-left-color: #facc15; }
+    .result-place { width: 95px; font-size: 32px; font-weight: bold; }
+    .result-time { font-size: 16px; color: #f87171; }
+    .result-name { font-size: 28px; font-weight: bold; margin-left: auto; }
+    .results-right { width: 340px; display: flex; flex-direction: column; justify-content: space-between; font-family: Arial, sans-serif; }
+    .results-stats { font-size: 24px; margin-bottom: 20px; }
+    .missed-title { font-size: 22px; color: #d1d5db; margin-bottom: 10px; }
+    .missed-list { list-style: none; font-size: 18px; color: #e5e7eb; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    #return-to-menu-btn { background-color: #f59e0b; color: #FFFFFF; font-family: 'Arial Black', Arial, sans-serif; font-style: italic; font-size: 26px; padding: 18px 24px; border: none; clip-path: polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%, 6% 50%); cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Welcome -->
+  <div id="screen-welcome" class="screen active">
+    <h1>Welcome to Car Race</h1>
+    <button id="continue-btn" class="blue-btn">Continue</button>
+  </div>
+
+  <!-- Screen 2: Enter your name -->
+  <div id="screen-name" class="screen">
+    <h1>Enter your name</h1>
+    <input type="text" id="name-input" class="name-input" placeholder="Enter your name" />
+    <button id="next-btn" class="blue-btn">Next</button>
+  </div>
+
+  <!-- Screen 3: Multiplayer Lobby -->
+  <div id="screen-lobby" class="screen">
+    <h1>Multiplayer Lobby</h1>
+    <div class="lobby-action-row">
+      <button id="host-game-btn" class="blue-btn">Host Game</button>
+      <button id="join-game-btn" class="blue-btn">Join Game</button>
+      <button id="change-name-btn" class="blue-btn">Change Name</button>
+    </div>
+    <div id="host-code-banner" class="host-code-banner">
+      <span id="host-code-banner-text">Generated 6-digit code: 000000</span>
+      <button id="copy-banner-code-btn" class="copy-code-btn" type="button">Copy Code</button>
+      <button id="enter-hosted-room-btn" class="enter-room-btn" type="button">Enter Room</button>
+    </div>
+    <div class="lobby-meta-bar">
+      <span><span id="relay-dot" class="online-dot local"></span><span id="relay-status-text">Same-Browser Sync (paste Firebase .json URL into ONLINE_SYNC_URL for cross-device play)</span></span>
+      <span id="lobby-player-label"></span>
+      <button id="refresh-rooms-btn" class="refresh-btn" type="button">Refresh</button>
+    </div>
+  </div>
+
+  <!-- Screen 4: Change your name -->
+  <div id="screen-change-name" class="screen">
+    <button id="change-name-back-btn" class="back-btn">Back</button>
+    <h1>Change your name</h1>
+    <input type="text" id="change-name-input" class="name-input" placeholder="Enter your name" />
+    <button id="save-name-btn" class="blue-btn">Save</button>
+  </div>
+
+  <!-- Screen 5: Join Game -->
+  <div id="screen-join-game" class="screen">
+    <button id="join-game-back-btn" class="back-btn">Back</button>
+    <div class="join-panel">
+      <h2 id="join-panel-title">Join Game</h2>
+      <p id="join-panel-desc">To join a server, please enter the 6 digit<br>code to join this game.</p>
+      <input type="text" id="join-code-input" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="000000" />
+      <div id="join-status-msg" class="join-status-msg"></div>
+      <div class="join-submit-row">
+        <button id="confirm-join-btn">JOIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 6: Join Game Error -->
+  <div id="screen-join-error" class="screen">
+    <div class="error-panel">
+      <h2>Join Game Error</h2>
+      <p id="join-error-text">You were unable to join the game. Check the 6-digit code and try again.</p>
+      <div class="error-actions">
+        <button id="error-ok-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 7: Server Room -->
+  <div id="screen-room" class="screen">
+    <div class="room-topbar">
+      <div class="room-title-area">
+        <h1 id="room-title">Player's Game</h1>
+        <div class="room-code-badge">
+          Code: <strong id="room-code-display">000000</strong>
+          <button id="copy-room-code-btn" class="copy-code-btn" type="button">Copy Code</button>
+          <button id="room-back-lobby-btn" class="refresh-btn" type="button">Lobby</button>
+          <span id="room-sync-badge">Local Sync</span>
+        </div>
+      </div>
+      <div class="room-controls-bar">
+        <div class="players-ready-box">
+          <div class="players-ready-count" id="players-ready-count">1 / 1</div>
+          <div class="players-ready-label">players ready</div>
+        </div>
+        <button id="room-start-btn" class="room-start-btn">START</button>
+        <button id="room-leave-btn" class="room-leave-btn">LEAVE</button>
+      </div>
+    </div>
+    <div class="room-body">
+      <div class="my-player-card">
+        <div id="my-car-wrapper" class="my-car-wrapper"></div>
+        <div class="my-car-hint">Click car to change color</div>
+        <div id="my-player-name" class="my-player-name">Player</div>
+        <div id="my-laps-badge" class="my-laps-badge">Laps: 1</div>
+      </div>
+      <div class="other-players-area">
+        <div id="other-players-grid" class="other-players-grid"></div>
+        <div id="waiting-empty-msg" class="waiting-empty-msg">Waiting for other players to join...</div>
+
+        <div class="laps-bar" id="laps-bar">
+          <label for="host-laps-input" class="laps-label" id="laps-label">Laps (All Players):</label>
+          <input id="host-laps-input" class="laps-input" type="number" min="1" max="50" value="1" />
+          <span id="laps-readonly-text" class="laps-readonly" style="display: none;">1</span>
+        </div>
+
+        <div class="jpg-loader-row">
+          <button id="jpg-folder-btn" class="jpg-loader-btn" type="button">Load JPG Team Folder</button>
+          <input id="jpg-folder-input" type="file" accept=".jpg,.jpeg,image/jpeg" webkitdirectory directory multiple hidden />
+          <span id="jpg-loaded-status">Checking ./images/ and ./ for 65 team JPGs</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Color Picker Popup -->
+  <div id="color-picker-popup" class="color-picker-popup">
+    <div class="color-picker-header">
+      <span>Choose Your Car Color</span>
+      <button id="color-picker-close" class="color-picker-close">&times;</button>
+    </div>
+    <div id="color-swatches-grid" class="color-swatches-grid"></div>
+    <div class="color-custom-row">
+      <label for="custom-hex-input">Color code:</label>
+      <input type="text" id="custom-hex-input" placeholder="#0066FF" maxlength="7" />
+      <input type="color" id="custom-color-wheel" value="#0066ff" />
+      <button id="apply-hex-btn">Apply</button>
+    </div>
+  </div>
+
+  <!-- Screen 8: Race Screen -->
+  <div id="screen-race" class="screen">
+    <div id="countdown-overlay" class="countdown-overlay">3</div>
+    <canvas id="race-canvas"></canvas>
+
+    <div class="quiz-dock">
+      <div class="hud-player-box">
+        <div id="hud-car-svg"></div>
+        <div id="hud-player-name" class="hud-player-name">Player</div>
+      </div>
+      <div class="quiz-panel">
+        <div class="quiz-image-bar">
+          <span class="quiz-q-label" id="quiz-q-num">QUESTION</span>
+          <img id="quiz-team-img" alt="Sports team logo" style="visibility: hidden;" />
+          <span id="quiz-feedback-banner" class="quiz-feedback-banner"></span>
+        </div>
+        <div id="quiz-options-grid" class="quiz-options-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 9: Results Screen -->
+  <div id="screen-results" class="screen">
+    <div class="results-left">
+      <h1>Results</h1>
+      <div id="results-scroll-viewport" class="results-scroll-viewport">
+        <div id="results-list"></div>
+      </div>
+    </div>
+    <div class="results-right">
+      <div>
+        <div class="results-stats" id="results-stats">Accuracy: 0% &nbsp; Rate: 0/min</div>
+        <div class="missed-title">Missed Questions</div>
+        <ul class="missed-list" id="missed-list"></ul>
+      </div>
+      <button id="return-to-menu-btn">Return to Menu</button>
+    </div>
+  </div>
+
+  <script>
+    // Paste a shared Firebase Realtime Database root URL ending in .json (e.g., https://your-db.firebaseio.com/carrace.json)
+    // to let players on different devices join the same 6-digit room code.
+    const ONLINE_SYNC_URL = '';
+
+    const AUDIO_URLS = {
+      fanfare: './fanfare.mp3',
+      bell: './minecraft bell sound.mp3',
+      cheering: './cheering.mp3'
+    };
+
+    const TEAM_NAMES = [
+      'Anaheim Ducks', 'Atlanta Falcons', 'Baltimore Ravens', 'Boston Bruins', 'Boston Celtics',
+      'Brooklyn Nets', 'Buffalo Sabres', 'Calgary Flames', 'Carolina Hurricanes', 'Chicago Bulls',
+      'Cincinatti Reds', 'Cleveland Browns', 'Cleveland Cavaliers', 'Colorado Avalanche', 'Columbus Blue Jackets',
+      'Dallas Mavericks', 'Dallas Stars', 'Detroit Red Wings', 'Edmonton Oilers', 'Golden State Warriors',
+      'Green Bay Packers', 'Houston Rockets', 'Indiana Pacers', 'Las Vegas Raiders', 'Los Angeles Clippers',
+      'Los Angeles Kings', 'Los Angeles Lakers', 'Los Angeles Rams', 'Memphis Grizzlies', 'Milwaukee Brewers',
+      'Minnesota Timberwolves', 'Minnesota Vikings', 'Minnesota Wild', 'Montreal Canadiens', 'New England Patriots',
+      'New England Revolution', 'New Jersey Devils', 'New Orleans Pelicans', 'New Orleans Saints', 'New York City FC',
+      'New York Giants', 'New York Islanders', 'New York Jets', 'New York Knicks', 'New York Rangers',
+      'New York Red Bulls', 'New York Yankees', 'Oklahoma City Thunder', 'Ottawa Senators', 'Philadelphia Eagles',
+      'Philadelphia Flyers', 'Pittsburgh Steelers', 'Sacramento Kings', 'San Francisco 49ers', 'San Francisco Giants',
+      'San Jose Sharks', 'Seattle Seahawks', 'St. Louis Blues', 'Toronto FC', 'Toronto Maple Leafs',
+      'Utah Jazz', 'Vancouver Canucks', 'Vegas Golden Knights', 'Washington Capitals', 'Winnipeg Jets'
+    ];
+
+    const TEAM_FILE_OVERRIDES = {
+      'Cincinatti Reds': ['Cincinatti Reds', 'Cincinnati Reds']
+    };
+
+    const CAR_COLORS = [
+      { name: 'White', hex: '#FFFFFF' }, { name: 'Light Gray', hex: '#C0C0C0' },
+      { name: 'Gray', hex: '#808080' }, { name: 'Black', hex: '#1F1F1F' },
+      { name: 'Red', hex: '#FF0000' }, { name: 'Orange', hex: '#FF8000' },
+      { name: 'Yellow', hex: '#FFFF00' }, { name: 'Lime', hex: '#80FF00' },
+      { name: 'Green', hex: '#009900' }, { name: 'Light Blue', hex: '#66CCFF' },
+      { name: 'Blue', hex: '#0066FF' }, { name: 'Cyan', hex: '#00FFFF' },
+      { name: 'Purple', hex: '#8000FF' }, { name: 'Magenta', hex: '#FF00FF' },
+      { name: 'Pink', hex: '#FF80BF' }, { name: 'Brown', hex: '#8B4513' }
+    ];
+
+    const screens = {
+      welcome: document.getElementById('screen-welcome'),
+      name: document.getElementById('screen-name'),
+      lobby: document.getElementById('screen-lobby'),
+      changeName: document.getElementById('screen-change-name'),
+      joinGame: document.getElementById('screen-join-game'),
+      joinError: document.getElementById('screen-join-error'),
+      room: document.getElementById('screen-room'),
+      race: document.getElementById('screen-race'),
+      results: document.getElementById('screen-results')
+    };
+
+    const continueBtn = document.getElementById('continue-btn');
+    const nameInput = document.getElementById('name-input');
+    const nextBtn = document.getElementById('next-btn');
+    const hostGameBtn = document.getElementById('host-game-btn');
+    const joinGameBtn = document.getElementById('join-game-btn');
+    const changeNameBtn = document.getElementById('change-name-btn');
+    const hostCodeBanner = document.getElementById('host-code-banner');
+    const hostCodeBannerText = document.getElementById('host-code-banner-text');
+    const copyBannerCodeBtn = document.getElementById('copy-banner-code-btn');
+    const enterHostedRoomBtn = document.getElementById('enter-hosted-room-btn');
+    const copyRoomCodeBtn = document.getElementById('copy-room-code-btn');
+    const roomBackLobbyBtn = document.getElementById('room-back-lobby-btn');
+    const roomSyncBadge = document.getElementById('room-sync-badge');
+    const relayDot = document.getElementById('relay-dot');
+    const relayStatusText = document.getElementById('relay-status-text');
+    const lobbyPlayerLabel = document.getElementById('lobby-player-label');
+    const refreshRoomsBtn = document.getElementById('refresh-rooms-btn');
+    const changeNameBackBtn = document.getElementById('change-name-back-btn');
+    const changeNameInput = document.getElementById('change-name-input');
+    const saveNameBtn = document.getElementById('save-name-btn');
+    const joinGameBackBtn = document.getElementById('join-game-back-btn');
+    const joinPanelTitle = document.getElementById('join-panel-title');
+    const joinPanelDesc = document.getElementById('join-panel-desc');
+    const joinCodeInput = document.getElementById('join-code-input');
+    const joinStatusMsg = document.getElementById('join-status-msg');
+    const confirmJoinBtn = document.getElementById('confirm-join-btn');
+    const joinErrorText = document.getElementById('join-error-text');
+    const errorOkBtn = document.getElementById('error-ok-btn');
+    const roomTitle = document.getElementById('room-title');
+    const roomCodeDisplay = document.getElementById('room-code-display');
+    const playersReadyCount = document.getElementById('players-ready-count');
+    const roomStartBtn = document.getElementById('room-start-btn');
+    const roomLeaveBtn = document.getElementById('room-leave-btn');
+    const myCarWrapper = document.getElementById('my-car-wrapper');
+    const myPlayerName = document.getElementById('my-player-name');
+    const myLapsBadge = document.getElementById('my-laps-badge');
+    const otherPlayersGrid = document.getElementById('other-players-grid');
+    const waitingEmptyMsg = document.getElementById('waiting-empty-msg');
+    const lapsLabel = document.getElementById('laps-label');
+    const hostLapsInput = document.getElementById('host-laps-input');
+    const lapsReadonlyText = document.getElementById('laps-readonly-text');
+    const jpgFolderBtn = document.getElementById('jpg-folder-btn');
+    const jpgFolderInput = document.getElementById('jpg-folder-input');
+    const jpgLoadedStatus = document.getElementById('jpg-loaded-status');
+    const colorPickerPopup = document.getElementById('color-picker-popup');
+    const colorPickerClose = document.getElementById('color-picker-close');
+    const colorSwatchesGrid = document.getElementById('color-swatches-grid');
+    const customHexInput = document.getElementById('custom-hex-input');
+    const customColorWheel = document.getElementById('custom-color-wheel');
+    const applyHexBtn = document.getElementById('apply-hex-btn');
+
+    const countdownOverlay = document.getElementById('countdown-overlay');
+    const raceCanvas = document.getElementById('race-canvas');
+    const raceCtx = raceCanvas.getContext('2d');
+    const hudCarSvg = document.getElementById('hud-car-svg');
+    const hudPlayerName = document.getElementById('hud-player-name');
+    const quizQNum = document.getElementById('quiz-q-num');
+    const quizTeamImg = document.getElementById('quiz-team-img');
+    const quizFeedbackBanner = document.getElementById('quiz-feedback-banner');
+    const quizOptionsGrid = document.getElementById('quiz-options-grid');
+
+    const resultsList = document.getElementById('results-list');
+    const resultsViewport = document.getElementById('results-scroll-viewport');
+    const resultsStats = document.getElementById('results-stats');
+    const missedList = document.getElementById('missed-list');
+    const returnToMenuBtn = document.getElementById('return-to-menu-btn');
+
+    const clientId = 'p_' + Math.random().toString(36).slice(2, 10);
+    let playerName = 'Player';
+    let myCarColor = '#0066FF';
+    let rooms = [];
+    let currentRoom = null;
+    let hostedRoomCode = null;
+    const localTeamImages = new Map();
+
+    let raceAnimId = null;
+    let raceState = null;
+    let audioCtx = null;
+    let isJoining = false;
+
+    const STORAGE_KEY = 'carrace_online_rooms_v1';
+    const ROOM_TTL_MS = 10 * 60 * 1000;
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('carrace_online_lobby_v1') : null;
+    let syncPollTimer = null;
+
+    const MAX_CAR_LANE = 68;
+
+    function sanitizeLaps(val, fallback = 1) {
+      const n = parseInt(val, 10);
+      if (!Number.isFinite(n) || n < 1) return fallback;
+      return Math.min(50, n);
+    }
+
+    function clampLane(offset, limit = MAX_CAR_LANE) {
+      return Math.max(-limit, Math.min(limit, offset));
+    }
+
+    function normalizeName(str) {
+      return str.toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function capitalizeFirstWord(str) {
+      const parts = str.trim().split(/\s+/);
+      if (!parts.length || !parts[0]) return str;
+      parts[0] = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+      return parts.join(' ');
+    }
+
+    function getTeamImageCandidates(teamName) {
+      const variants = new Set([
+        teamName,
+        capitalizeFirstWord(teamName),
+        ...(TEAM_FILE_OVERRIDES[teamName] || [])
+      ]);
+      const candidates = [];
+      for (const v of variants) {
+        const localUrl = localTeamImages.get(normalizeName(v));
+        if (localUrl) candidates.push(localUrl);
+      }
+      const folders = ['./images', '.'];
+      const exts = ['.jpg', '.jpeg', '.JPG', '.JPEG'];
+      for (const v of variants) {
+        const underscored = v.replace(/\s+/g, '_');
+        const names = v === underscored ? [v] : [v, underscored];
+        for (const folder of folders) {
+          for (const name of names) {
+            for (const ext of exts) {
+              candidates.push(`${folder}/${name}${ext}`);
+            }
+          }
+        }
+      }
+      return [...new Set(candidates)];
+    }
+
+    function setQuizTeamImage(teamName) {
+      const candidates = getTeamImageCandidates(teamName);
+      let idx = 0;
+      quizTeamImg.onerror = () => {
+        idx += 1;
+        if (idx < candidates.length) {
+          quizTeamImg.src = candidates[idx];
+        } else {
+          quizFeedbackBanner.className = 'quiz-feedback-banner wrong';
+          quizFeedbackBanner.textContent = `MISSING JPG (${teamName})`;
+        }
+      };
+      quizTeamImg.src = candidates[0];
+    }
+
+    function showScreen(screen) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screen.classList.add('active');
+      colorPickerPopup.classList.remove('open');
+
+      if (syncPollTimer) {
+        clearInterval(syncPollTimer);
+        syncPollTimer = null;
+      }
+      if (screen === screens.lobby) {
+        updateLobbyMeta();
+        requestLobbyRefresh();
+        syncPollTimer = setInterval(requestLobbyRefresh, 2000);
+      } else if (screen === screens.room || screen === screens.race) {
+        pollCurrentRoomAndProgress();
+        syncPollTimer = setInterval(pollCurrentRoomAndProgress, 1000);
+      }
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateSixDigitCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function copyCodeToClipboard(code) {
+      if (!code) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+    }
+
+    function updateLobbyMeta() {
+      lobbyPlayerLabel.textContent = `Player: ${playerName}`;
+      const hosted = rooms.find(r => r.code === hostedRoomCode);
+      if (hosted) {
+        hostCodeBannerText.textContent = `${hosted.host}'s Game — 6-digit code: ${hosted.code}`;
+        hostCodeBanner.classList.add('visible');
+      } else {
+        hostedRoomCode = null;
+        hostCodeBanner.classList.remove('visible');
+      }
+    }
+
+    function setRelayStatus(connected, text) {
+      relayDot.classList.toggle('local', !connected);
+      relayStatusText.textContent = text;
+      roomSyncBadge.textContent = connected ? 'Cloud Sync' : 'Same-Browser Sync';
+    }
+
+    function pruneRooms(list) {
+      const now = Date.now();
+      return list.filter(r => r && r.code && (!r.ts || now - r.ts <= ROOM_TTL_MS));
+    }
+
+    function loadLocalRooms() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return pruneRooms(Array.isArray(parsed) ? parsed : []);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalRooms() {
+      rooms = pruneRooms(rooms);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rooms)); } catch (_) {}
+    }
+
+    function getCloudBaseUrl() {
+      const trimmed = (ONLINE_SYNC_URL || '').trim();
+      if (!trimmed) return '';
+      return trimmed.replace(/\.json$/i, '');
+    }
+
+    async function fetchCloudRoomByCode(code) {
+      const base = getCloudBaseUrl();
+      if (!base || !code) return null;
+      const res = await fetch(`${base}/rooms/${code}.json`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const room = await res.json();
+      if (!room || !room.code) return null;
+      if (room.ts && Date.now() - room.ts > ROOM_TTL_MS) return null;
+      return room;
+    }
+
+    async function pullCloudRooms() {
+      const base = getCloudBaseUrl();
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}/rooms.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const remoteList = pruneRooms(Object.values(data || {}));
+        const map = new Map(loadLocalRooms().map(r => [r.code, r]));
+        remoteList.forEach(r => {
+          const prev = map.get(r.code);
+          if (!prev || (r.ts || 0) >= (prev.ts || 0)) map.set(r.code, r);
+        });
+        rooms = Array.from(map.values());
+        saveLocalRooms();
+        refreshActiveViewsFromNet();
+      } catch (_) {}
+    }
+
+    async function pushCloudRoom(room) {
+      const base = getCloudBaseUrl();
+      if (!base || !room) return;
+      try {
+        await fetch(`${base}/rooms/${room.code}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(room)
+        });
+      } catch (_) {}
+    }
+
+    async function deleteCloudRoom(code) {
+      const base = getCloudBaseUrl();
+      if (!base || !code) return;
+      try {
+        await fetch(`${base}/rooms/${code}.json`, { method: 'DELETE' });
+      } catch (_) {}
+    }
+
+    async function pushCloudProgress(progress) {
+      const base = getCloudBaseUrl();
+      if (!base || !progress || !progress.code) return;
+      try {
+        await fetch(`${base}/progress/${progress.code}/${clientId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(progress)
+        });
+      } catch (_) {}
+    }
+
+    async function pollCloudProgress(code) {
+      const base = getCloudBaseUrl();
+      if (!base || !code || !raceState) return;
+      try {
+        const res = await fetch(`${base}/progress/${code}.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== 'object') return;
+        Object.values(data).forEach(msg => {
+          if (!msg || msg.playerId === clientId) return;
+          const target = raceState.racers.find(r => r.id === msg.playerId || r.name === msg.name);
+          if (target && !target.isMe) {
+            target.dist = Math.max(target.dist, Number(msg.dist) || 0);
+            target.laneOffset = clampLane(Number(msg.laneOffset) || 0);
+            target.finished = !!msg.finished;
+            target.finishTime = msg.finishTime ?? target.finishTime;
+            if (target.finished && !raceState.winnerName) raceState.winnerName = target.name;
+          }
+        });
+      } catch (_) {}
+    }
+
+    function sendNetMessage(payload) {
+      const envelope = { ...payload, senderId: clientId, ts: Date.now() };
+      if (bc) bc.postMessage(envelope);
+      if (payload.type === 'racer_progress') {
+        pushCloudProgress(payload);
+      }
+    }
+
+    function requestLobbyRefresh() {
+      rooms = loadLocalRooms();
+      if (currentRoom && isRoomHost(currentRoom)) {
+        currentRoom.ts = Date.now();
+        syncRoomState(currentRoom);
+      }
+      sendNetMessage({ type: 'lobby_request' });
+      pullCloudRooms();
+      updateLobbyMeta();
+    }
+
+    async function pollCurrentRoomAndProgress() {
+      if (currentRoom) {
+        const cloudRoom = await fetchCloudRoomByCode(currentRoom.code);
+        if (cloudRoom) {
+          const idx = rooms.findIndex(r => r.code === cloudRoom.code);
+          if (idx >= 0) rooms[idx] = cloudRoom;
+          else rooms.push(cloudRoom);
+          saveLocalRooms();
+          const wasStarted = !!currentRoom.started;
+          currentRoom = cloudRoom;
+          if (!wasStarted && currentRoom.started && screens.room.classList.contains('active')) {
+            startRaceFromRoom(true);
+            return;
+          }
+          if (screens.room.classList.contains('active')) {
+            renderCurrentRoom();
+          }
+        }
+      }
+      if (raceState && screens.race.classList.contains('active')) {
+        pollCloudProgress(raceState.roomCode);
+      }
+    }
+
+    function syncRoomState(room) {
+      if (!room) return;
+      room.ts = Date.now();
+      const idx = rooms.findIndex(r => r.code === room.code);
+      if (idx >= 0) rooms[idx] = room;
+      else rooms.push(room);
+      saveLocalRooms();
+      sendNetMessage({ type: 'room_update', room });
+      pushCloudRoom(room);
+    }
+
+    function handleNetMessage(msg) {
+      if (!msg || msg.senderId === clientId) return;
+
+      if (msg.type === 'lobby_request') {
+        const activeRooms = currentRoom ? [currentRoom, ...rooms.filter(r => r.code !== currentRoom.code)] : rooms;
+        if (activeRooms.length) sendNetMessage({ type: 'lobby_sync', rooms: activeRooms });
+        return;
+      }
+
+      if (msg.type === 'lobby_sync' && Array.isArray(msg.rooms)) {
+        const map = new Map(rooms.map(r => [r.code, r]));
+        pruneRooms(msg.rooms).forEach(r => { map.set(r.code, r); });
+        rooms = Array.from(map.values());
+        saveLocalRooms();
+        refreshActiveViewsFromNet();
+        return;
+      }
+
+      if (msg.type === 'room_update' && msg.room && msg.room.code) {
+        const idx = rooms.findIndex(r => r.code === msg.room.code);
+        if (idx >= 0) rooms[idx] = msg.room;
+        else rooms.push(msg.room);
+        saveLocalRooms();
+
+        if (currentRoom && currentRoom.code === msg.room.code) {
+          const wasStarted = !!currentRoom.started;
+          currentRoom = msg.room;
+          if (!wasStarted && currentRoom.started && screens.room.classList.contains('active')) {
+            startRaceFromRoom(true);
+          } else if (screens.room.classList.contains('active')) {
+            renderCurrentRoom();
+          }
+        }
+        if (screens.lobby.classList.contains('active')) {
+          updateLobbyMeta();
+        }
+        return;
+      }
+
+      if (msg.type === 'room_remove' && msg.code) {
+        rooms = rooms.filter(r => r.code !== msg.code);
+        if (hostedRoomCode === msg.code) hostedRoomCode = null;
+        saveLocalRooms();
+        updateLobbyMeta();
+        if (currentRoom && currentRoom.code === msg.code) {
+          currentRoom = null;
+          showScreen(screens.lobby);
+        }
+        return;
+      }
+
+      if (msg.type === 'racer_progress' && raceState && msg.code === raceState.roomCode) {
+        const target = raceState.racers.find(r => r.id === msg.playerId || r.name === msg.name);
+        if (target && !target.isMe) {
+          target.dist = Math.max(target.dist, msg.dist);
+          target.laneOffset = clampLane(msg.laneOffset);
+          target.finished = !!msg.finished;
+          target.finishTime = msg.finishTime ?? target.finishTime;
+          if (target.finished && !raceState.winnerName) {
+            raceState.winnerName = target.name;
+          }
+        }
+      }
+    }
+
+    function refreshActiveViewsFromNet() {
+      if (currentRoom) {
+        const fresh = rooms.find(r => r.code === currentRoom.code);
+        if (fresh) {
+          const wasStarted = !!currentRoom.started;
+          currentRoom = fresh;
+          if (!wasStarted && currentRoom.started && screens.room.classList.contains('active')) {
+            startRaceFromRoom(true);
+            return;
+          }
+        }
+      }
+      if (screens.lobby.classList.contains('active')) updateLobbyMeta();
+      if (screens.room.classList.contains('active')) renderCurrentRoom();
+    }
+
+    function initNetworking() {
+      rooms = loadLocalRooms();
+      if (bc) {
+        bc.onmessage = (e) => handleNetMessage(e.data);
+        bc.postMessage({ type: 'lobby_request', senderId: clientId });
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) {
+          rooms = loadLocalRooms();
+          refreshActiveViewsFromNet();
+        }
+      });
+
+      if (getCloudBaseUrl()) {
+        setRelayStatus(true, 'Cloud Sync Active (cross-device 6-digit rooms enabled)');
+        pullCloudRooms();
+      } else {
+        setRelayStatus(false, 'Same-Browser Sync (paste Firebase .json URL into ONLINE_SYNC_URL for cross-device play)');
+      }
+    }
+
+    function playSound(key) {
+      const url = AUDIO_URLS[key];
+      if (url) {
+        const audio = new Audio(url);
+        audio.play().catch(() => playSynthFallback(key));
+        return;
+      }
+      playSynthFallback(key);
+    }
+
+    function playSynthFallback(key) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (key === 'bell') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(987.77, now);
+          osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.65);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+          osc.start(now); osc.stop(now + 0.95);
+        } else if (key === 'fanfare') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.14);
+          osc.frequency.setValueAtTime(783.99, now + 0.28);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.start(now); osc.stop(now + 0.7);
+        } else if (key === 'cheering') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.start(now); osc.stop(now + 0.85);
+        }
+      } catch (_) {}
+    }
+
+    function createCarSVG(hexColor, width = 180) {
+      const height = Math.round(width * 0.65);
+      return `
+        <svg width="${width}" height="${height}" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="100" cy="112" rx="78" ry="12" fill="rgba(0,0,0,0.35)" />
+          <path d="M24 38 L52 34 L56 46 L26 50 Z" fill="${hexColor}" stroke="#111111" stroke-width="3" />
+          <ellipse cx="38" cy="84" rx="13" ry="22" fill="#222222" stroke="#111111" stroke-width="3"/>
+          <ellipse cx="70" cy="96" rx="15" ry="24" fill="#222222" stroke="#111111" stroke-width="3"/>
+          <ellipse cx="164" cy="92" rx="14" ry="20" fill="#222222" stroke="#111111" stroke-width="3"/>
+          <path d="M28 70 Q32 48 64 42 L134 38 Q156 40 170 62 L182 78 Q184 94 170 98 L78 108 Q44 108 32 90 Z"
+                fill="${hexColor}" stroke="#111111" stroke-width="3.5" />
+          <path d="M72 44 L132 41 L150 61 L82 65 Z" fill="#1e293b" stroke="#111111" stroke-width="3" />
+          <ellipse cx="96" cy="84" rx="10" ry="5.5" transform="rotate(-5 96 84)" fill="#fef08a" stroke="#111111" stroke-width="2"/>
+          <ellipse cx="170" cy="76" rx="8" ry="5" transform="rotate(-5 170 76)" fill="#fef08a" stroke="#111111" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    function buildColorSwatches() {
+      colorSwatchesGrid.innerHTML = '';
+      CAR_COLORS.forEach(c => {
+        const swatch = document.createElement('button');
+        swatch.className = 'color-swatch';
+        swatch.style.backgroundColor = c.hex;
+        swatch.title = c.name;
+        if (myCarColor.toUpperCase() === c.hex.toUpperCase()) swatch.classList.add('selected');
+        swatch.addEventListener('click', () => setMyCarColor(c.hex));
+        colorSwatchesGrid.appendChild(swatch);
+      });
+    }
+
+    function setMyCarColor(hex) {
+      myCarColor = hex.toUpperCase();
+      customHexInput.value = myCarColor;
+      if (/^#[0-9A-F]{6}$/.test(myCarColor)) customColorWheel.value = myCarColor;
+      if (currentRoom) {
+        const me = currentRoom.players.find(p => p.id === clientId || p.name === playerName);
+        if (me) me.color = myCarColor;
+        renderCurrentRoom();
+        syncRoomState(currentRoom);
+      }
+      buildColorSwatches();
+    }
+
+    function isRoomHost(room) {
+      return room && (room.hostId === clientId || room.host === playerName);
+    }
+
+    function renderCurrentRoom() {
+      if (!currentRoom) return;
+      currentRoom.raceLaps = sanitizeLaps(currentRoom.raceLaps, 1);
+      const isHost = isRoomHost(currentRoom);
+
+      roomTitle.textContent = `${currentRoom.host}'s Game`;
+      roomCodeDisplay.textContent = currentRoom.code;
+      const total = currentRoom.players.length;
+      playersReadyCount.textContent = `${total} / ${total}`;
+      roomStartBtn.style.display = isHost ? 'inline-block' : 'none';
+
+      const me = currentRoom.players.find(p => p.id === clientId || p.name === playerName) || {
+        id: clientId,
+        name: playerName,
+        color: myCarColor
+      };
+      myCarWrapper.innerHTML = createCarSVG(me.color, 195);
+      myPlayerName.textContent = me.name;
+      myLapsBadge.textContent = `Laps: ${currentRoom.raceLaps}`;
+
+      const others = currentRoom.players.filter(p => p !== me);
+      otherPlayersGrid.innerHTML = '';
+      waitingEmptyMsg.style.display = others.length ? 'none' : 'block';
+      others.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'other-player-row';
+        row.innerHTML = `${createCarSVG(p.color, 84)}<span class="other-player-name">${p.name}</span>`;
+        otherPlayersGrid.appendChild(row);
+      });
+
+      if (isHost) {
+        lapsLabel.textContent = 'Laps (Host Only - All Players):';
+        hostLapsInput.style.display = 'inline-block';
+        hostLapsInput.value = currentRoom.raceLaps;
+        lapsReadonlyText.style.display = 'none';
+      } else {
+        lapsLabel.textContent = `Laps (Set by Host: ${currentRoom.host}):`;
+        hostLapsInput.style.display = 'none';
+        lapsReadonlyText.style.display = 'inline-block';
+        lapsReadonlyText.textContent = `${currentRoom.raceLaps} lap${currentRoom.raceLaps === 1 ? '' : 's'}`;
+      }
+    }
+
+    hostLapsInput.addEventListener('change', () => {
+      if (!currentRoom || !isRoomHost(currentRoom)) return;
+      currentRoom.raceLaps = sanitizeLaps(hostLapsInput.value, 1);
+      renderCurrentRoom();
+      syncRoomState(currentRoom);
+    });
+
+    refreshRoomsBtn.addEventListener('click', requestLobbyRefresh);
+    copyBannerCodeBtn.addEventListener('click', () => copyCodeToClipboard(hostedRoomCode));
+    enterHostedRoomBtn.addEventListener('click', () => {
+      const room = rooms.find(r => r.code === hostedRoomCode) || currentRoom;
+      if (!room) return;
+      currentRoom = room;
+      renderCurrentRoom();
+      showScreen(screens.room);
+    });
+    copyRoomCodeBtn.addEventListener('click', () => copyCodeToClipboard(currentRoom?.code));
+    roomBackLobbyBtn.addEventListener('click', () => showScreen(screens.lobby));
+
+    jpgFolderBtn.addEventListener('click', () => jpgFolderInput.click());
+    jpgFolderInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      localTeamImages.clear();
+      files.forEach(file => {
+        if (!/\.(jpe?g)$/i.test(file.name)) return;
+        const base = file.name.replace(/\.(jpe?g)$/i, '');
+        localTeamImages.set(normalizeName(base), URL.createObjectURL(file));
+      });
+      jpgLoadedStatus.textContent = `Loaded ${localTeamImages.size} local JPG files`;
+    });
+
+    continueBtn.addEventListener('click', () => { showScreen(screens.name); nameInput.focus(); });
+    nextBtn.addEventListener('click', () => {
+      const val = nameInput.value.trim();
+      playerName = val || 'Player';
+      showScreen(screens.lobby);
+    });
+    changeNameBtn.addEventListener('click', () => { changeNameInput.value = playerName; showScreen(screens.changeName); changeNameInput.focus(); });
+    changeNameBackBtn.addEventListener('click', () => showScreen(screens.lobby));
+    saveNameBtn.addEventListener('click', () => {
+      const val = changeNameInput.value.trim();
+      if (!val) return changeNameInput.focus();
+      const oldName = playerName;
+      playerName = val;
+      rooms.forEach(r => {
+        if (r.hostId === clientId || r.host === oldName) r.host = val;
+        r.players.forEach(p => { if (p.id === clientId || p.name === oldName) p.name = val; });
+      });
+      saveLocalRooms();
+      if (currentRoom) syncRoomState(currentRoom);
+      showScreen(screens.lobby);
+    });
+
+    hostGameBtn.addEventListener('click', () => {
+      const cleanName = (playerName || 'Player').trim() || 'Player';
+      const room = {
+        hostId: clientId,
+        host: cleanName,
+        code: generateSixDigitCode(),
+        raceLaps: 1,
+        started: false,
+        ts: Date.now(),
+        players: [{ id: clientId, name: cleanName, color: myCarColor }]
+      };
+      hostedRoomCode = room.code;
+      currentRoom = room;
+      syncRoomState(currentRoom);
+      updateLobbyMeta();
+      renderCurrentRoom();
+      showScreen(screens.room);
+    });
+
+    joinGameBtn.addEventListener('click', () => {
+      sendNetMessage({ type: 'lobby_request' });
+      rooms = loadLocalRooms();
+      if (getCloudBaseUrl()) pullCloudRooms();
+      joinPanelTitle.textContent = 'Join Game';
+      joinPanelDesc.innerHTML = 'To join a server, please enter the 6 digit<br>code to join this game.';
+      joinCodeInput.value = '';
+      joinStatusMsg.textContent = '';
+      confirmJoinBtn.disabled = false;
+      showScreen(screens.joinGame);
+      joinCodeInput.focus();
+    });
+
+    joinCodeInput.addEventListener('input', () => {
+      joinCodeInput.value = joinCodeInput.value.replace(/\D/g, '').slice(0, 6);
+    });
+    joinCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmJoinBtn.click();
+      }
+    });
+
+    joinGameBackBtn.addEventListener('click', () => showScreen(screens.lobby));
+
+    confirmJoinBtn.addEventListener('click', async () => {
+      if (isJoining) return;
+      const code = joinCodeInput.value.replace(/\D/g, '').slice(0, 6);
+      if (code.length !== 6) {
+        joinErrorText.textContent = 'Please enter a valid 6-digit room code.';
+        showScreen(screens.joinError);
+        return;
+      }
+
+      isJoining = true;
+      confirmJoinBtn.disabled = true;
+      joinStatusMsg.textContent = `Looking up room ${code}...`;
+
+      sendNetMessage({ type: 'lobby_request' });
+      let target = null;
+
+      if (getCloudBaseUrl()) {
+        try {
+          target = await Promise.race([
+            fetchCloudRoomByCode(code),
+            new Promise(resolve => setTimeout(() => resolve(null), 2500))
+          ]);
+        } catch (_) {}
+      }
+
+      rooms = loadLocalRooms();
+      if (!target) {
+        target = rooms.find(r => String(r.code || '').replace(/\D/g, '') === code) || null;
+      }
+
+      isJoining = false;
+      confirmJoinBtn.disabled = false;
+      joinStatusMsg.textContent = '';
+
+      if (!target) {
+        joinErrorText.textContent = getCloudBaseUrl()
+          ? 'No active room matched that 6-digit code. Check the code and try again.'
+          : 'No room matched that 6-digit code in this browser. Paste a Firebase .json URL into ONLINE_SYNC_URL to join across different devices.';
+        showScreen(screens.joinError);
+        return;
+      }
+
+      const cleanName = (playerName || 'Player').trim() || 'Player';
+      const players = Array.isArray(target.players) ? target.players.slice() : [];
+      const existing = players.find(p => p.id === clientId);
+      if (!existing) {
+        players.push({ id: clientId, name: cleanName, color: myCarColor });
+      } else {
+        existing.name = cleanName;
+        existing.color = myCarColor;
+      }
+      target.players = players;
+
+      currentRoom = target;
+      renderCurrentRoom();
+      syncRoomState(currentRoom);
+      showScreen(screens.room);
+    });
+
+    errorOkBtn.addEventListener('click', () => showScreen(screens.lobby));
+
+    roomLeaveBtn.addEventListener('click', () => {
+      if (currentRoom) {
+        const code = currentRoom.code;
+        currentRoom.players = (currentRoom.players || []).filter(p => p.id !== clientId && p.name !== playerName);
+        if (!currentRoom.players.length) {
+          rooms = rooms.filter(r => r.code !== code);
+          if (hostedRoomCode === code) hostedRoomCode = null;
+          saveLocalRooms();
+          sendNetMessage({ type: 'room_remove', code });
+          deleteCloudRoom(code);
+        } else {
+          if (currentRoom.hostId === clientId) {
+            currentRoom.hostId = currentRoom.players[0].id;
+            currentRoom.host = currentRoom.players[0].name;
+          }
+          syncRoomState(currentRoom);
+        }
+        currentRoom = null;
+      }
+      showScreen(screens.lobby);
+    });
+
+    myCarWrapper.addEventListener('click', () => { buildColorSwatches(); colorPickerPopup.classList.add('open'); });
+    colorPickerClose.addEventListener('click', () => colorPickerPopup.classList.remove('open'));
+    customColorWheel.addEventListener('input', e => setMyCarColor(e.target.value));
+    applyHexBtn.addEventListener('click', () => {
+      let val = customHexInput.value.trim();
+      if (!val.startsWith('#')) val = '#' + val;
+      if (/^#[0-9A-Fa-f]{6}$/.test(val) || /^#[0-9A-Fa-f]{3}$/.test(val)) {
+        setMyCarColor(val);
+        colorPickerPopup.classList.remove('open');
+      }
+    });
+
+    // ========================================
+    // Unified Stadium Track + Mini-Map
+    // ========================================
+    function buildQuestionDeck() {
+      const shuffledTeams = shuffleArray(TEAM_NAMES);
+      return shuffledTeams.map(answer => {
+        const distractors = shuffleArray(TEAM_NAMES.filter(t => t !== answer)).slice(0, 3);
+        const options = shuffleArray([answer, ...distractors]);
+        return { answer, options };
+      });
+    }
+
+    function stadiumPerimeter(straightLen, radius) {
+      return 2 * straightLen + 2 * Math.PI * radius;
+    }
+
+    function isOnCurve(s, straightLen, radius) {
+      const total = stadiumPerimeter(straightLen, radius);
+      let d = ((s % total) + total) % total;
+      const curveArc = Math.PI * radius;
+      if (d < straightLen) return false;
+      d -= straightLen;
+      if (d < curveArc) return true;
+      d -= straightLen;
+      return d >= curveArc;
+    }
+
+    function sampleStadium(dist, totalLen, straightLen, radius, laneOffset) {
+      const wrapped = ((dist % totalLen) + totalLen) % totalLen;
+      const curveLen = Math.PI * radius;
+      const halfS = straightLen * 0.5;
+      const r = Math.max(6, radius + laneOffset);
+
+      if (wrapped < straightLen) return { x: -halfS + wrapped, y: -r, angle: 0 };
+      let d = wrapped - straightLen;
+      if (d < curveLen) {
+        const theta = -Math.PI / 2 + d / radius;
+        return { x: halfS + Math.cos(theta) * r, y: Math.sin(theta) * r, angle: theta + Math.PI / 2 };
+      }
+      d -= curveLen;
+      if (d < straightLen) return { x: halfS - d, y: r, angle: Math.PI };
+      d -= curveLen;
+      const theta = Math.PI / 2 + d / radius;
+      return { x: -halfS + Math.cos(theta) * r, y: Math.sin(theta) * r, angle: theta + Math.PI / 2 };
+    }
+
+    function drawStadiumPath(ctx, straightLen, radius, laneOffset) {
+      const r = Math.max(6, radius + laneOffset);
+      const hs = straightLen / 2;
+      ctx.beginPath();
+      ctx.moveTo(-hs, -r);
+      ctx.lineTo(hs, -r);
+      ctx.arc(hs, 0, r, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineTo(-hs, r);
+      ctx.arc(-hs, 0, r, Math.PI / 2, -Math.PI / 2, false);
+      ctx.closePath();
+    }
+
+    function startRaceFromRoom(fromRemote = false) {
+      if (!currentRoom || currentRoom.players.length < 1) return;
+      if (!fromRemote && isRoomHost(currentRoom)) {
+        currentRoom.started = true;
+        syncRoomState(currentRoom);
+      }
+
+      showScreen(screens.race);
+      resizeRaceCanvas();
+
+      hudCarSvg.innerHTML = createCarSVG(myCarColor, 110);
+      hudPlayerName.textContent = playerName;
+
+      const straightLen = 1900;
+      const radius = 380;
+      const totalPerimeter = stadiumPerimeter(straightLen, radius);
+      const startLineDist = straightLen * 0.62;
+      const raceLaps = sanitizeLaps(currentRoom.raceLaps, 1);
+      const raceDistance = startLineDist + totalPerimeter * raceLaps;
+      const deck = buildQuestionDeck();
+
+      const racers = currentRoom.players.map((p, idx) => {
+        const col = idx % 2;
+        const rowInCol = Math.floor(idx / 2);
+        const totalInCol = Math.ceil(currentRoom.players.length / 2);
+        const centeredRow = rowInCol - (totalInCol - 1) / 2;
+        const laneSpacing = Math.min(18, (MAX_CAR_LANE * 0.9) / Math.max(1, totalInCol));
+        return {
+          id: p.id,
+          gridIdx: idx,
+          name: p.name,
+          color: p.color || '#0066FF',
+          isMe: p.id === clientId || p.name === playerName,
+          dist: startLineDist - 26 - col * 42,
+          laneOffset: clampLane(centeredRow * laneSpacing),
+          speed: 0,
+          boostTimer: 0,
+          slowTimer: 0,
+          fxTimer: 0,
+          fxType: null,
+          finished: false,
+          finishTime: null,
+          correctCount: 0,
+          answeredCount: 0
+        };
+      });
+
+      const meInit = racers.find(r => r.isMe) || racers[0];
+      const startLinePt = sampleStadium(startLineDist, totalPerimeter, straightLen, radius, meInit.laneOffset);
+
+      raceState = {
+        roomCode: currentRoom.code,
+        started: false,
+        startTimestamp: null,
+        lastSyncAt: 0,
+        bellPlayed: false,
+        quizRevealed: false,
+        cheeringPlayed: false,
+        straightLen,
+        radius,
+        startLineDist,
+        totalPerimeter,
+        raceLaps,
+        raceDistance,
+        camX: startLinePt.x - 160,
+        camY: startLinePt.y,
+        camZoom: 0.84,
+        winnerName: null,
+        allFinishedAt: null,
+        racers,
+        deck,
+        qIndex: 0,
+        missedQuestions: []
+      };
+
+      quizFeedbackBanner.className = 'quiz-feedback-banner';
+      quizFeedbackBanner.textContent = '';
+      renderQuestion();
+      drawRace();
+
+      let count = 3;
+      countdownOverlay.textContent = count;
+      countdownOverlay.classList.add('active');
+      const timer = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          countdownOverlay.textContent = count;
+        } else {
+          clearInterval(timer);
+          countdownOverlay.classList.remove('active');
+          raceState.started = true;
+          raceState.startTimestamp = performance.now();
+          playSound('fanfare');
+        }
+      }, 1000);
+
+      if (raceAnimId) cancelAnimationFrame(raceAnimId);
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        updateRace(now, dt);
+        drawRace();
+        if (screens.race.classList.contains('active')) {
+          raceAnimId = requestAnimationFrame(loop);
+        }
+      }
+      raceAnimId = requestAnimationFrame(loop);
+    }
+
+    function renderQuestion() {
+      const me = raceState.racers.find(r => r.isMe);
+      const q = raceState.deck[raceState.qIndex % raceState.deck.length];
+
+      if (!raceState.quizRevealed) {
+        quizQNum.textContent = 'QUESTION';
+        quizTeamImg.style.visibility = 'hidden';
+        quizOptionsGrid.innerHTML = '';
+        for (let i = 0; i < 4; i++) {
+          const btn = document.createElement('button');
+          btn.className = 'quiz-option-btn';
+          btn.innerHTML = `<span class="opt-num">${i + 1}.</span>&nbsp;`;
+          btn.disabled = true;
+          quizOptionsGrid.appendChild(btn);
+        }
+        return;
+      }
+
+      quizQNum.textContent = `QUESTION ${raceState.qIndex + 1}`;
+      quizTeamImg.style.visibility = 'visible';
+      setQuizTeamImage(q.answer);
+
+      quizOptionsGrid.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option-btn';
+        btn.innerHTML = `<span class="opt-num">${i + 1}.</span>${opt}`;
+        btn.disabled = !!(me && me.finished);
+        btn.addEventListener('click', () => handleAnswer(opt, q.answer));
+        quizOptionsGrid.appendChild(btn);
+      });
+
+      if (me && me.finished) {
+        quizFeedbackBanner.className = 'quiz-feedback-banner finished';
+        quizFeedbackBanner.textContent = 'FINISHED - ANSWERS LOCKED';
+      }
+    }
+
+    function handleAnswer(selectedOpt, correctAnswer) {
+      const me = raceState.racers.find(r => r.isMe);
+      if (!me || me.finished || !raceState.quizRevealed) return;
+      me.answeredCount += 1;
+
+      if (selectedOpt === correctAnswer) {
+        me.correctCount += 1;
+        me.boostTimer = 1.65;
+        me.fxTimer = 1.0;
+        me.fxType = 'star';
+        quizFeedbackBanner.className = 'quiz-feedback-banner correct';
+        quizFeedbackBanner.textContent = 'BOOST!';
+      } else {
+        me.slowTimer = 1.85;
+        me.fxTimer = 1.0;
+        me.fxType = 'slow';
+        raceState.missedQuestions.push(correctAnswer);
+        quizFeedbackBanner.className = 'quiz-feedback-banner wrong';
+        quizFeedbackBanner.textContent = `ANSWER: ${correctAnswer}`;
+      }
+
+      raceState.qIndex += 1;
+      renderQuestion();
+    }
+
+    function updateRace(now, dt) {
+      if (!raceState || !raceState.started) return;
+      const elapsed = (now - raceState.startTimestamp) / 1000;
+
+      if (!raceState.bellPlayed && elapsed >= 3.0) {
+        playSound('bell');
+        raceState.bellPlayed = true;
+        raceState.quizRevealed = true;
+        renderQuestion();
+      }
+
+      if (!raceState.quizRevealed) return;
+
+      raceState.racers.forEach(r => {
+        if (r.fxTimer > 0) r.fxTimer = Math.max(0, r.fxTimer - dt);
+        if (!r.isMe) return;
+
+        const turnPull = isOnCurve(r.dist, raceState.straightLen, raceState.radius) ? 0.35 : 0.8;
+        const targetLane = r.laneOffset * turnPull;
+        r.laneOffset = clampLane(r.laneOffset + (targetLane - r.laneOffset) * Math.min(1, dt * 5));
+
+        if (r.finished) return;
+        let targetSpeed = 195;
+        if (r.boostTimer > 0) {
+          r.boostTimer -= dt;
+          targetSpeed = 440;
+        } else if (r.slowTimer > 0) {
+          r.slowTimer -= dt;
+          targetSpeed = 72;
+        }
+        r.speed += (targetSpeed - r.speed) * Math.min(1, dt * 6);
+        r.dist += r.speed * dt;
+
+        if (r.dist >= raceState.raceDistance) {
+          r.dist = raceState.raceDistance;
+          r.speed = 0;
+          r.finished = true;
+          r.finishTime = elapsed;
+          if (!raceState.winnerName) raceState.winnerName = r.name;
+          renderQuestion();
+          sendNetMessage({
+            type: 'racer_progress',
+            code: raceState.roomCode,
+            playerId: clientId,
+            name: r.name,
+            dist: r.dist,
+            laneOffset: r.laneOffset,
+            finished: true,
+            finishTime: r.finishTime
+          });
+        }
+      });
+
+      const me = raceState.racers.find(r => r.isMe) || raceState.racers[0];
+      if (me && now - raceState.lastSyncAt >= 250) {
+        raceState.lastSyncAt = now;
+        sendNetMessage({
+          type: 'racer_progress',
+          code: raceState.roomCode,
+          playerId: clientId,
+          name: me.name,
+          dist: me.dist,
+          laneOffset: me.laneOffset,
+          finished: me.finished,
+          finishTime: me.finishTime
+        });
+      }
+
+      const safeMeLane = clampLane(me.laneOffset);
+      const renderDist = me.finished ? raceState.startLineDist : me.dist;
+      const leadPt = sampleStadium(renderDist + 60, raceState.totalPerimeter, raceState.straightLen, raceState.radius, safeMeLane);
+      raceState.camX += (leadPt.x - raceState.camX) * Math.min(1, dt * 7);
+      raceState.camY += (leadPt.y - raceState.camY) * Math.min(1, dt * 7);
+
+      const targetZoom = me.finished ? 0.62 : 0.84;
+      raceState.camZoom += (targetZoom - raceState.camZoom) * Math.min(1, dt * 2.5);
+
+      if (raceState.racers.every(r => r.finished)) {
+        if (!raceState.cheeringPlayed) {
+          playSound('cheering');
+          raceState.cheeringPlayed = true;
+        }
+        if (!raceState.allFinishedAt) raceState.allFinishedAt = now;
+        if (now - raceState.allFinishedAt >= 2600) openResultsScreen();
+      }
+    }
+
+    function drawStarBurst(ctx, x, y, text) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const spikes = 12;
+      for (let i = 0; i < spikes * 2; i++) {
+        const rad = i % 2 === 0 ? 48 : 28;
+        const a = (i * Math.PI) / spikes;
+        const px = Math.cos(a) * rad * 1.45;
+        const py = Math.sin(a) * rad * 0.72;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.font = '900 14px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 0, 1);
+      ctx.restore();
+    }
+
+    function getMiniMapMetrics(canvasW) {
+      const boxW = 240;
+      const boxH = 82;
+      const x = canvasW - boxW - 18;
+      const y = 14;
+      const pad = 16;
+      const mmRadius = Math.max(8, (boxH - pad * 2) * 0.36);
+      const mmStraight = Math.max(20, boxW - pad * 2 - mmRadius * 2);
+      const mmTotal = stadiumPerimeter(mmStraight, mmRadius);
+      return { boxW, boxH, x, y, mmRadius, mmStraight, mmTotal };
+    }
+
+    function distToMiniMapDist(dist, straightLen, radius, mmStraight, mmRadius) {
+      const total = stadiumPerimeter(straightLen, radius);
+      const d = ((dist % total) + total) % total;
+      const curveLen = Math.PI * radius;
+      const mmCurveLen = Math.PI * mmRadius;
+
+      if (d < straightLen) return (d / straightLen) * mmStraight;
+      let rem = d - straightLen;
+      if (rem < curveLen) return mmStraight + (rem / curveLen) * mmCurveLen;
+      rem -= curveLen;
+      if (rem < straightLen) return mmStraight + mmCurveLen + (rem / straightLen) * mmStraight;
+      rem -= straightLen;
+      return mmStraight + mmCurveLen + mmStraight + (rem / curveLen) * mmCurveLen;
+    }
+
+    function racerToMiniMapPoint(r, straightLen, radius, mmMetrics) {
+      const { mmRadius, mmStraight, mmTotal } = mmMetrics;
+      const effectiveDist = r.finished ? raceState.startLineDist : r.dist;
+      const mmDist = distToMiniMapDist(effectiveDist, straightLen, radius, mmStraight, mmRadius);
+      const laneNorm = clampLane(r.laneOffset) / MAX_CAR_LANE;
+      const mmLane = Math.max(-mmRadius * 0.32, Math.min(mmRadius * 0.32, laneNorm * (mmRadius * 0.32)));
+      return sampleStadium(mmDist, mmTotal, mmStraight, mmRadius, mmLane);
+    }
+
+    function drawMiniMap(ctx, canvasW, racers, straightLen, radius, startLineDist) {
+      const mm = getMiniMapMetrics(canvasW);
+      const mmStartDist = distToMiniMapDist(startLineDist, straightLen, radius, mm.mmStraight, mm.mmRadius);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(mm.x, mm.y, mm.boxW, mm.boxH, 26);
+      ctx.fillStyle = 'rgba(35, 42, 46, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.stroke();
+      ctx.clip();
+
+      ctx.translate(mm.x + mm.boxW * 0.5, mm.y + mm.boxH * 0.5);
+      drawStadiumPath(ctx, mm.mmStraight, mm.mmRadius, 0);
+      ctx.strokeStyle = '#7c858e';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+
+      const startPt = sampleStadium(mmStartDist, mm.mmTotal, mm.mmStraight, mm.mmRadius, 0);
+      ctx.save();
+      ctx.translate(startPt.x, startPt.y);
+      ctx.rotate(startPt.angle);
+      const csq = 3;
+      for (let row = -3; row < 3; row++) {
+        for (let col = -1; col < 1; col++) {
+          ctx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#111827';
+          ctx.fillRect(col * csq, row * csq, csq, csq);
+        }
+      }
+      ctx.restore();
+
+      const drawOrder = [...racers].sort((a, b) => (a.isMe ? 1 : 0) - (b.isMe ? 1 : 0));
+      drawOrder.forEach(r => {
+        const pt = racerToMiniMapPoint(r, straightLen, radius, mm);
+        const dotRadius = r.isMe ? 5.5 : 4.5;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, dotRadius, 0, Math.PI * 2);
+        ctx.fillStyle = r.color || '#38bdf8';
+        ctx.fill();
+        ctx.lineWidth = r.isMe ? 2.4 : 1.2;
+        ctx.strokeStyle = r.isMe ? '#ffffff' : '#0f172a';
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawRace() {
+      const w = Math.max(320, raceCanvas.width);
+      const h = Math.max(240, raceCanvas.height);
+      raceCtx.fillStyle = '#1f3a2e';
+      raceCtx.fillRect(0, 0, w, h);
+
+      const { straightLen, radius, startLineDist, totalPerimeter, camX, camY, camZoom } = raceState;
+
+      raceCtx.save();
+      raceCtx.translate(w * 0.5, h * 0.54);
+      raceCtx.scale(camZoom, camZoom);
+      raceCtx.translate(-camX, -camY);
+
+      const roadPath = new Path2D();
+      const outerR = radius + 174;
+      const innerR = Math.max(20, radius - 174);
+      const hs = straightLen / 2;
+      roadPath.moveTo(-hs, -outerR);
+      roadPath.lineTo(hs, -outerR);
+      roadPath.arc(hs, 0, outerR, -Math.PI / 2, Math.PI / 2, false);
+      roadPath.lineTo(-hs, outerR);
+      roadPath.arc(-hs, 0, outerR, Math.PI / 2, -Math.PI / 2, false);
+      roadPath.closePath();
+
+      roadPath.moveTo(-hs, -innerR);
+      roadPath.arc(-hs, 0, innerR, -Math.PI / 2, Math.PI / 2, true);
+      roadPath.lineTo(hs, innerR);
+      roadPath.arc(hs, 0, innerR, Math.PI / 2, -Math.PI / 2, true);
+      roadPath.closePath();
+
+      raceCtx.fillStyle = '#38464d';
+      raceCtx.fill(roadPath, 'evenodd');
+
+      raceCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+      raceCtx.lineWidth = 4;
+      raceCtx.setLineDash([28, 28]);
+      drawStadiumPath(raceCtx, straightLen, radius, 0);
+      raceCtx.stroke();
+      raceCtx.setLineDash([]);
+
+      [-182, 182].forEach(offset => {
+        raceCtx.strokeStyle = '#dc2626';
+        raceCtx.lineWidth = 18;
+        drawStadiumPath(raceCtx, straightLen, radius, offset);
+        raceCtx.stroke();
+
+        raceCtx.strokeStyle = '#f8fafc';
+        raceCtx.lineWidth = 18;
+        raceCtx.setLineDash([34, 34]);
+        drawStadiumPath(raceCtx, straightLen, radius, offset);
+        raceCtx.stroke();
+        raceCtx.setLineDash([]);
+      });
+
+      const startPt = sampleStadium(startLineDist, totalPerimeter, straightLen, radius, 0);
+      raceCtx.save();
+      raceCtx.translate(startPt.x, startPt.y);
+      raceCtx.rotate(startPt.angle);
+      const sq = 18;
+      for (let row = -9; row <= 9; row++) {
+        for (let col = 0; col < 2; col++) {
+          raceCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#111827';
+          raceCtx.fillRect(col * sq - sq, row * sq, sq, sq);
+        }
+      }
+      raceCtx.restore();
+
+      raceState.racers.forEach(r => {
+        r.laneOffset = clampLane(r.laneOffset);
+        const renderDist = r.finished ? startLineDist : r.dist;
+        let pt = sampleStadium(renderDist, totalPerimeter, straightLen, radius, r.laneOffset);
+        if (!raceCtx.isPointInPath(roadPath, pt.x, pt.y, 'evenodd')) {
+          r.laneOffset = 0;
+          pt = sampleStadium(renderDist, totalPerimeter, straightLen, radius, 0);
+        }
+
+        raceCtx.save();
+        raceCtx.globalAlpha = 1.0;
+        raceCtx.translate(pt.x, pt.y);
+        raceCtx.rotate(pt.angle);
+
+        if (r.isMe) {
+          raceCtx.fillStyle = 'rgba(229, 231, 235, 0.9)';
+          raceCtx.beginPath();
+          raceCtx.ellipse(0, 0, 44, 24, 0, 0, Math.PI * 2);
+          raceCtx.fill();
+        }
+
+        raceCtx.fillStyle = '#111827';
+        raceCtx.fillRect(-20, -19, 14, 6);
+        raceCtx.fillRect(-20, 13, 14, 6);
+        raceCtx.fillRect(8, -19, 14, 6);
+        raceCtx.fillRect(8, 13, 14, 6);
+
+        raceCtx.fillStyle = r.color || '#0066FF';
+        raceCtx.strokeStyle = '#111111';
+        raceCtx.lineWidth = 3;
+        raceCtx.beginPath();
+        raceCtx.rect(-28, -14, 56, 28);
+        raceCtx.fill();
+        raceCtx.stroke();
+
+        raceCtx.fillStyle = '#1e293b';
+        raceCtx.fillRect(-3, -9, 15, 18);
+
+        if (r.fxTimer > 0 && r.fxType === 'star') {
+          raceCtx.fillStyle = '#facc15';
+          raceCtx.beginPath();
+          raceCtx.arc(-34, -18, 6, 0, Math.PI * 2);
+          raceCtx.arc(-38, 16, 5, 0, Math.PI * 2);
+          raceCtx.fill();
+        }
+
+        if (raceState.winnerName === r.name) {
+          raceCtx.rotate(-pt.angle);
+          drawStarBurst(raceCtx, 0, -48, 'WINNER');
+        }
+        raceCtx.restore();
+      });
+
+      raceCtx.restore();
+
+      drawMiniMap(raceCtx, w, raceState.racers, straightLen, radius, startLineDist);
+    }
+
+    function openResultsScreen() {
+      const sorted = raceState.racers.slice().sort((a, b) => (a.finishTime || 999) - (b.finishTime || 999));
+      resultsList.innerHTML = '';
+
+      let myPlacement = 1;
+      sorted.forEach((r, idx) => {
+        if (r.isMe) myPlacement = idx + 1;
+        const row = document.createElement('div');
+        row.className = `result-row ${r.isMe ? 'is-me' : ''}`;
+        row.dataset.place = idx + 1;
+        const suffix = idx === 0 ? 'st' : idx === 1 ? 'nd' : idx === 2 ? 'rd' : 'th';
+        row.innerHTML = `
+          <div class="result-place">${idx + 1}${suffix}:<div class="result-time">${(r.finishTime || 0).toFixed(2)} sec</div></div>
+          <div>${createCarSVG(r.color, 96)}</div>
+          <div class="result-name">${r.name}</div>
+        `;
+        resultsList.appendChild(row);
+      });
+
+      const me = raceState.racers.find(r => r.isMe);
+      const accuracy = me && me.answeredCount ? Math.round((me.correctCount / me.answeredCount) * 100) : 0;
+      const mins = Math.max((me?.finishTime || 1) / 60, 0.05);
+      const rate = me ? Math.round(me.answeredCount / mins) : 0;
+      resultsStats.textContent = `Accuracy: ${accuracy}%   Rate: ${rate}/min`;
+
+      missedList.innerHTML = '';
+      if (!raceState.missedQuestions.length) {
+        missedList.innerHTML = '<li>None!</li>';
+      } else {
+        raceState.missedQuestions.forEach(m => {
+          const li = document.createElement('li');
+          li.textContent = m;
+          missedList.appendChild(li);
+        });
+      }
+
+      showScreen(screens.results);
+      resultsViewport.scrollTop = 0;
+
+      if (myPlacement >= 4) {
+        const targetRow = resultsList.querySelector(`.result-row[data-place="${myPlacement}"]`);
+        if (targetRow) {
+          setTimeout(() => {
+            targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 450);
+        }
+      }
+    }
+
+    function resizeRaceCanvas() {
+      raceCanvas.width = Math.max(320, window.innerWidth);
+      raceCanvas.height = Math.max(240, window.innerHeight - 222);
+    }
+
+    window.addEventListener('resize', () => {
+      if (screens.race.classList.contains('active')) {
+        resizeRaceCanvas();
+        drawRace();
+      }
+    });
+
+    roomStartBtn.addEventListener('click', () => startRaceFromRoom(false));
+
+    returnToMenuBtn.addEventListener('click', () => {
+      if (raceAnimId) cancelAnimationFrame(raceAnimId);
+      currentRoom = null;
+      showScreen(screens.lobby);
+    });
+
+    initNetworking();
+  </script>
+</body>
+</html>
