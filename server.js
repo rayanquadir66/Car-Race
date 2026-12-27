@@ -165,4 +165,4 @@ function cleanupSocket(ws) {
   ws.meta = { code: null, playerId: null };
 }
 
-console.log(`Car Race WebSocket server listening on ws://localhost:${PORT}`);
+console.log(`Car Race WebSocket server listening on wss://carrace-server.onrender.com');
